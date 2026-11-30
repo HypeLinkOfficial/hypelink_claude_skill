@@ -5,6 +5,8 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 
 # Skill：HypeLink 變現與成長 MCP 操作
 
+> 版本 2026.12.01 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`（重點：`courses.import`、附件私有化、錯誤回 `nextStep`／`askUser`、`SCOPE_REQUIRED`、`NEEDS_USER_CONSENT`）
+
 透過 **HypeLink MCP server** 經營一個品牌的**變現與成長**功能：
 名單神器（`leads:*`）、線上商店（`mall:*`）、線上課程（`courses:*`）、聯盟行銷（`affiliates:*`）。
 
@@ -22,7 +24,10 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 
 - **操作對象是「已存在的品牌」**；token 綁定該品牌（呼叫工具**不需**自帶 hypeId）。
 - Server：`POST https://api.hypelink.app/mcp`，`Authorization: Bearer hl_pat_<token>`（HTTP transport）。
-- 這些是 **Pro / 付費方案** 功能；token 需含對應 scope，缺 scope 會回 `SCOPE_DENIED` 且工具從 `tools/list` 隱藏。
+- 這些是 **Pro / 付費方案** 功能；token 需含對應 scope，缺 scope 回 `SCOPE_REQUIRED`（一般 scope 的工具不會出現在 `tools/list`；`payments:*` 例外——沒授權也會列出並標「需另外勾選」，避免 AI 以為功能不存在）。
+- **工具清單會更新**：每次回應帶 `_meta.toolsVersion`；跟你一開始拿到的不同、或呼叫回 `Unknown tool`，代表伺服器工具已更新——請使用者重新連線（claude.ai 連接器）或重新 `tools/list`。也可呼叫 `mcp.info` 比對 `schemaHash`。
+- **錯誤一律帶 `nextStep`（建議下一步）與 `askUser`**：`askUser: true` 時（`SCOPE_REQUIRED`、`PLAN_REQUIRED`、`NEEDS_USER_CONSENT`、`CONFIRM_REQUIRED`…）先把狀況告訴使用者，不要自行重試或繞路；`details` 會指出是哪個欄位。
+- **說明開頭有「⚠️ 需使用者本人同意」的工具**（`courses.publish`、`payments.providers.apply`、`mall.orders.mark_cod`、`affiliates.payouts.mark`）涉及法律或金錢：先說明並取得使用者明確同意，不可替使用者決定。
 - **名單神器（`lead_pages.*`／`leads.*`）與 PayConnect（`payconnect.*`）目前在側欄「測試」分類，MCP 只開給內部帳號**：其他人建立的 token 在 `tools/list` 看不到、呼叫回 `Unknown tool`（`NOT_FOUND`），與 scope 無關。遇到時告訴使用者「此功能尚在測試、暫不開放 MCP」，改用 dashboard。
 - **金錢敏感操作一律不開放 API**（見下方各節），請引導使用者到 dashboard 完成。
 
@@ -141,20 +146,26 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 
 | Tool | Scope | 說明 |
 |---|---|---|
-| `courses.list / get` | read | 課程列表 / 單一課程 |
+| `courses.list / get` | read | 課程列表 / 單一課程。`courses.list` 只含「線上課程」；商城微課程與數位商品課程（含外部連結型）用 `brand.overview` 查 |
 | `courses.create / update / delete` | write | 課程 CRUD（`delete` 兩階段）；`update` 可改 `slug`、`instructor { name, title, avatarUrl, bio }`、`instructorAuthorized` 等 |
-| `courses.publish` | write | `action: publish｜unpublish`＝上架（status active）／下架（inactive）；上架前需 `instructorAuthorized: true` |
+| `courses.publish` | write | ⚠️ `action: publish｜unpublish`＝上架（status active）／下架（inactive）；講師授權未確認回 `NEEDS_USER_CONSENT`。上架成功回 `suggestions`（品牌頁／官網／電子報下一步，轉述給使用者，不要自動執行） |
+| `courses.import` | write | **一份 JSON 建好整門課**：`course`＋`chapters[{ title, requiredTier?, lessons[] }]`；帶 `courseUuid`＝加到既有課程最後。最多 50 章／每章 100／總計 500 單元；不會自動上架。先 `dry_run` 看計畫；中途失敗不回滾，`details` 帶 `courseUuid` 與失敗位置 |
+| `courses.lessons.replace_links` | write | 整門課批次換連結（內文／videoUrl／附件網址；純文字取代），先 `dry_run` 看每個單元換幾處 |
 | `courses.chapters.add / update / delete` | write | 章節（`title`，也接受 `name`） |
 | `courses.lessons.add / update / delete` | write | 單元：`add` 可一次帶齊 `type／videoSource／videoUrl／content／durationMin／isPreview／price／drip*／activityConfig／attachments` |
 | `courses.students` | read | 學員名單（**含個資**） |
-| `courses.analytics` | read | 課程數據 |
+| `courses.analytics` | read | 不帶參數＝每門課報名／完課／完課率；帶 `courseUuid`＝單元漏斗（每單元開始人數、完成率、平均最後觀看位置秒數、相對上一單元流失、`biggestDropOff`） |
 
 - **所有課程寫入工具都支援 `dry_run`**，回 `changes`（before／after），不寫入。
 - schema 列出全部欄位、未列出的直接 `VALIDATION_FAILED`（例如 `status` 只能 `draft｜active｜inactive`，不是 `published`）。
 - 寫入後回 `course`（整門課最新內容含章節／單元）＋ `dashboardUrl`（後台編輯頁）＋ `previewUrl`（公開課程頁）；章節／單元工具另回該筆 `chapter`／`lesson`。
-- **講義檔**：`assets.create_upload_url { kind: "file", mimeType, bytes }` → PUT 上傳 → `assets.confirm_upload { kind: "file", key, fileName }` 拿 `url`，再放進單元 `attachments: [{ name, url }]`（整組取代，最多 20 個）。支援 PDF／PowerPoint／Word／Excel／ZIP，上限 100MB；只有能看這個單元的學員拿得到下載連結。
+- **講義檔**：`assets.create_upload_url { kind: "file", mimeType, bytes }` → PUT 上傳 → `assets.confirm_upload { kind: "file", key, fileName }`，把回傳的 `key`（或 `url`）放進單元 `attachments: [{ name, key }]`（整組取代，最多 20 個）。支援 PDF／PowerPoint／Word／Excel／ZIP，上限 100MB。
+  - **附件是私有的**：HypeLink 儲存的檔案只存 key，只有能看這個單元的學員（試看單元除外需報名／購買）拿得到 **1 小時有效的簽名下載連結**；公開 CDN 網址不會外流。
+  - 外部網址（Dropbox、舊站…）照存但**無法限制誰能下載**，回應會提醒；收費課程請改上傳到 HypeLink。舊站連結可用 `courses.lessons.replace_links` 一次換掉。
+- **SEO 與分享**：`courses.update` 可設 `seoTitle`／`seoDescription`／`seoNoindex`／`ogImageUrl`（分享預覽圖，沒填用封面）。改 `slug` 後舊網址自動 301 到新網址（`previousSlugs` 記錄舊代稱），canonical 一律指向新網址。
+- 優惠碼、早鳥價、組合方案：MCP 目前沒有專用工具——優惠碼走聯盟行銷／後台「優惠碼」，請引導使用者到 dashboard。通知學員：用 `newsletter.issues.create` 建草稿，寄送留在後台。
 - **影片檔上傳（multipart）不開放於 API** —— 請走 dashboard；外部影片用 `videoSource: "embed"`＋`videoUrl`。
-- 建課標準順序：`courses.create` →（記下回傳 uuid）→ `courses.chapters.add` ×N → 每章 `courses.lessons.add` ×N（一次帶齊欄位）→ 使用者確認後 `courses.publish`。
+- 建課標準順序：**`courses.import { dry_run: true }` → 使用者確認 → `courses.import`** → `courses.get` 檢查 → 使用者確認講師授權與上架 → `courses.publish`。只改少量內容時才用 `courses.chapters.*`／`courses.lessons.*` 逐筆操作。
 - `courses.students` 含學員個資，比照名單匯出處理。
 
 ---
@@ -229,7 +240,7 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 3. **破壞性操作一律兩段**（`*.delete`、`*.restore` 等，伺服器強制）：第一次回 `{ confirmToken }` + 摘要 → 5 分鐘內帶 `confirmToken` 與**相同參數**再呼叫。
 4. **會對外寄信 / 通知的動作**（`mall.orders.update_fulfillment`、`affiliates.create` 帶 `sendInvite`）一律先預覽 + 明確同意。
 5. **整組覆寫型欄位**（如 `lead_pages.update` 的 `sections`）先 `get` 取基底，改最小子集再回寫。
-6. 回 `SCOPE_DENIED` → 請使用者在 dashboard 產生帶對應 scope 的 token（且該功能需付費方案）。
+6. 回錯誤 → 照 `error.nextStep` 做；`askUser: true` 就先停下來問使用者。
 
 ## 安全規則（務必遵守）
 
@@ -243,7 +254,9 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 
 | Code | 處理 |
 |---|---|
-| `SCOPE_DENIED` | token 缺對應 scope（或非付費方案）；請使用者重新產生。金流工具另可能是「非擁有者／管理員」或「管理員未開財務權限」，看 message |
+| `SCOPE_REQUIRED` | 連線沒授權這個 scope；請使用者重新連線（授權頁勾選）或到後台「API 金鑰」重新產生。`payments:*` 需另外勾選 |
+| `SCOPE_DENIED` | 帳號角色沒有這個動作的權限。金流工具：「非擁有者／管理員」或「管理員未開財務權限」，看 message |
+| `NEEDS_USER_CONSENT` | 需使用者本人同意（例：講師授權）；把要同意的內容告訴使用者，同意後帶 `details.field` 指定的欄位重試，不可替使用者同意 |
 | `PLAN_REQUIRED` | 方案未達門檻（金流工具需 Pro 以上）；請擁有者或操作者帳號升級 |
 | `CONFIRM_INVALID` | `confirmToken` 過期（5 分鐘）或參數與第一次不同；不帶 token 重新呼叫 |
 | `RATE_LIMIT` | 約 60 req/min；等 30 秒重試 |

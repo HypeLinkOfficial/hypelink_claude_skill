@@ -5,6 +5,8 @@ description: 透過 HypeLink MCP server 經營品牌的寫作專欄（content）
 
 # Skill：HypeLink 寫作專欄 MCP 操作
 
+> 版本 2026.12.01 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
+
 透過 **HypeLink MCP server** 經營一個品牌的**寫作專欄（content）**：
 文章建立／更新／發佈／刪除、分類管理，以及 **WordPress 文章匯入**。
 
@@ -21,7 +23,7 @@ description: 透過 HypeLink MCP server 經營品牌的寫作專欄（content）
 - 操作對象是「已存在的品牌」底下的專欄；token 綁定該品牌（不需自帶 hypeId）。
 - Server：`POST https://api.hypelink.app/mcp`，`Authorization: Bearer hl_pat_<token>`。
 - Token 在 dashboard `/dashboard/brands/[hypeId]/settings/api-tokens` 產生；需含 **`content:read` / `content:write`** scope。
-- 公開頁：專欄總覽 `/{hypeId}/articles`、單篇 `/{hypeId}/articles/{uuid}`（每個工具回傳 `publicPath`）。
+- 公開頁：專欄總覽 `/{hypeId}/articles`、單篇 `/{hypeId}/articles/{slug}`（沒有 slug 才用 uuid；舊的 uuid 網址照樣能開，canonical 指向 slug 網址）。寫入工具回傳 `publicPath`（相對）與 `previewUrl`（完整網址；草稿登入後台帳號可預覽），以及 `changes`（改了哪些欄位的 before／after）。
 - **付費／會員限定文章的定價與金流、AI 生成（扣 SP）、留言管理、邀稿協作者**仍在 dashboard 操作；MCP 只設定 `accessMode`。
 - 所有工具都走 `inputSchema` **嚴格驗證**：多傳不存在的欄位會回 `VALIDATION_FAILED` 並列出可用欄位，依錯誤訊息修正即可。
 
@@ -29,7 +31,7 @@ description: 透過 HypeLink MCP server 經營品牌的寫作專欄（content）
 
 | Scope | 可做的事 |
 |---|---|
-| `content:read` | `content.articles.list / get`、`content.categories.list` |
+| `content:read` | `content.articles.list / get / seo_check / search_performance`、`content.categories.list` |
 | `content:write` | `content.articles.create / update / publish / delete / import_wordpress`、`content.categories.create / update / delete` |
 
 部分寫入工具支援 `dry_run: true`（inputSchema 有才支援）；破壞性操作一律兩段確認（先拿 `confirmToken`，5 分鐘內帶回＋相同參數）。
@@ -40,15 +42,30 @@ description: 透過 HypeLink MCP server 經營品牌的寫作專欄（content）
 
 | Tool | Scope | 必填 / 說明 |
 |---|---|---|
-| `content.articles.list` | read | `{ status?: all\|draft\|published, categorySlug?, categoryUuid?, sourceId?, q?, limit? }` 回 uuid / title / slug / status / publishedAt / accessMode / tags / categories[] / sourceId / viewCount / likeCount / commentCount（不含 body） |
+| `content.articles.list` | read | `{ status?: all\|draft\|published, categorySlug?, categoryUuid?, sourceId?, q?, limit?, seoBelow?, aeoBelow?, missing?[], scheduled?, seriesKey? }` 回 uuid / title / slug / status / publishedAt / publishAt / scheduled / seriesKey / accessMode / tags / categories[] / viewCount…（不含 body）。帶 `seoBelow`／`aeoBelow`／`missing`（檢查項 key，見 seo_check）時每篇另附 `seoScore / aeoScore / missing`，用來一次找出要補強的舊文章 |
 | `content.articles.get` | read | `{ uuid }` 完整內容（body HTML、SEO 欄位、分類、來源） |
-| `content.articles.create` | write | `{ title, body?(HTML), subtitle?, summary?, coverUrl?, tags?[], slug?, seoTitle?, seoDescription?, focusKeyword?, publishedAt?(ISO，可過去日期), status?: draft\|published, accessMode?: public\|paid\|member, externalUrl?, sourceUrl?, sourceId?, categoryIds?\|categorySlugs?\|categoryNames? }`。帶 `sourceId` 時**冪等**：同 sourceId 已存在 → 改為更新並回 `action: "update"` |
-| `content.articles.update` | write | `{ uuid, ...同上任一欄位 }` 部分更新；`null` 清空 |
-| `content.articles.publish` | write | `{ uuid, status?: published\|draft, publishedAt? }` 發佈／下架 |
+| `content.articles.create` | write | `{ title, body?(HTML), subtitle?, summary?, coverUrl?\|coverFromUrl?, tags?[], slug?, seoTitle?, seoDescription?, focusKeyword?, faq?[{q,a}], aeoSummary?, authorName?, authorUrl?, seriesKey?, seriesOrder?, publishAt?, publishedAt?(ISO，可過去日期), status?: draft\|published, accessMode?: public\|paid\|member, externalUrl?, sourceUrl?, sourceId?, categoryIds?\|categorySlugs?\|categoryNames?, dry_run? }`。帶 `sourceId` 時**冪等**：同 sourceId 已存在 → 改為更新並回 `action: "update"` |
+| `content.articles.update` | write | `{ uuid, ...同上任一欄位, dry_run? }` 部分更新；`null` 清空；回 `changes`（before／after），沒寫進去的欄位列在 `ignoredFields` |
+| `content.articles.publish` | write | `{ uuid, status?: published\|draft, publishedAt?, publishAt?, dry_run? }` 發佈／下架；帶 `publishAt`（未來時間）＝排程，文章維持草稿到時自動發佈 |
+| `content.articles.seo_check` | read | `{ uuid }` 發佈前健檢（不寫入；和後台 SEO 管理同一套評分）：`seoScore / aeoScore`、`checks[]`（key／ok／label）、`failed[]`、標題／描述／AEO 摘要字數與建議範圍、`emptyFields`、`images.missingAlt`（缺 alt 的內文圖）、`og`（預計輸出的 title／description／image／url） |
+| `content.articles.search_performance` | read | `{ uuid?, limit? }` Search Console 近 28 天（延遲約 2 天）：每篇曝光／點擊／CTR／平均排名；給 uuid 另回前 20 個查詢字詞。品牌要先在後台「SEO 管理 › 搜尋成效」綁定 GSC，否則回錯誤＋nextStep |
 | `content.articles.delete` | write | `{ uuid, confirmToken? }` 軟刪除，兩階段確認 |
 | `content.articles.import_wordpress` | write | `{ posts: WpPost[] (≤50), rehostImages?=true, updateExisting?=true, keepDraft?=false, baseUrl?, categoryParents?: {子分類名: 父分類名}, dateFrom?/dateTo?(YYYY-MM-DD 台灣時區), dry_run? }` 見下節 |
 
-`slug` 規則：小寫英數連字號；未填由標題轉（中文標題轉不出來會是 null，公開網址仍用 uuid）；同品牌撞名自動加 `-2`。
+`slug` 規則：小寫英數連字號；未填由標題轉（中文標題轉不出來會是 null，公開網址退回 uuid——**中文標題請自己帶英文 slug**）；同品牌撞名自動加 `-2`。
+
+寫作輔助欄位：
+
+| 欄位 | 說明 |
+|---|---|
+| `faq` | `[{ q, a }]` 最多 10 組（與後台 SEO 編輯器一致；問 ≤200、答 ≤1000 字）。公開頁會顯示問答並輸出 **FAQPage** 結構化資料——常見問題請寫在這裡，不要只塞進內文 HTML |
+| `aeoSummary` | 開頭「直接回答」摘要（40–300 字），AI 搜尋優先引用；也是 meta 描述的第二順位 |
+| `authorName`／`authorUrl` | 作者：結構化資料輸出 `Person`（worksFor 品牌），有助 E-E-A-T；空＝以品牌為作者 |
+| `seriesKey`／`seriesOrder` | 系列文：同代號的已發佈文章在公開頁自動顯示「上一篇／下一篇」（依 seriesOrder，再依發佈時間）。不必再手動在內文互連 |
+| `publishAt` | 排程發佈（ISO、須為未來、只對草稿有效）；每 5 分鐘檢查一次，到時自動發佈，`published_at` 記為排程時間。`null` 取消排程；已發佈文章帶 publishAt 會列在 `ignoredFields` |
+| `coverFromUrl` | 外部圖片網址：伺服器下載（≤10MB、只收圖片、擋內網）→ CDN → 設為封面（也是分享 og:image）。與 `coverUrl` 二擇一 |
+
+上傳外部圖片或文件拿 CDN 網址（不設封面）：`assets.upload_from_url { url, kind?: image\|file, alt?, fileName? }`（需 `homeinfo:write`），一步完成，不必 create_upload_url → PUT → confirm 三步。
 
 ### 分類（`content.categories.*`）
 
@@ -130,7 +147,9 @@ GET https://<wp-site>/wp-json/wp/v2/posts?_embed&per_page=100&page=1&status=publ
 ## 推薦工作流程
 
 1. `content.categories.list` → 看現有分類；需要階層先建父分類。
-2. 新文章：`content.articles.create { ..., status: "draft" }` → 使用者確認 → `content.articles.publish`。
+2. 新文章：`content.articles.create { ..., slug, faq, aeoSummary, authorName, status: "draft" }` → `content.articles.seo_check` 依 `failed` 補強 → 使用者確認 → `content.articles.publish`（或帶 `publishAt` 排程；系列文一週一篇就每篇排不同時間）。
+   - 發佈後可把 `previewUrl` 交給使用者分享，或用 `newsletter.issues.create` 做成電子報草稿（寄送仍在後台）。
+4. 舊文補強：`content.articles.list { status: "published", seoBelow: 70 }` 或 `missing: ["faq","aeo_summary"]` → 逐篇 `seo_check` → `update`；有綁 GSC 的先 `search_performance` 挑曝光高但 CTR 低的文章優先改標題與描述。
 3. 大量搬家：WP REST 或 WXR → 轉 `WpPost[]` → `import_wordpress` 分批（先 dry_run）→ 驗證 → 需要再跑一次（冪等）。
 
 ## 安全規則（務必遵守）
@@ -144,7 +163,8 @@ GET https://<wp-site>/wp-json/wp/v2/posts?_embed&per_page=100&page=1&status=publ
 | code | 原因 | 處理 |
 |---|---|---|
 | `VALIDATION_FAILED` | 欄位名錯、型別錯、超過上限（例：posts > 50） | 依訊息修正 |
-| `SCOPE_DENIED` | token 缺 `content:*` | 重新產生 token 勾選 scope |
+| `SCOPE_REQUIRED` | 連線沒授權 `content:*`／`homeinfo:write` | 請使用者重新連線（授權頁勾選）或重新產生 token |
+| `SCOPE_DENIED` | 帳號角色沒有此動作權限（例：文章協作者不能發佈） | 請品牌擁有者操作或調整權限 |
 | `NOT_FOUND` | uuid 不存在或不屬此品牌 | 先 `list` 取正確 uuid |
 | `CONFIRM_REQUIRED` / `CONFIRM_INVALID` | 刪除未帶或帶錯 `confirmToken` | 先呼叫一次拿 token，5 分鐘內帶相同參數再呼叫 |
 

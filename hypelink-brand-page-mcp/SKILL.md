@@ -5,6 +5,8 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 
 # Skill：HypeLink 品牌頁 MCP 操作
 
+> 版本 2026.12.01 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
+
 透過 **HypeLink MCP server** 製作與維護一個品牌的**公開頁內容與外觀**：
 首頁資訊（profile / folders / links / page modules / socials）＋ 設計主題（design / theme）＋ **品牌官網（site：頁面、範本、頁尾、發佈）**。
 
@@ -43,6 +45,7 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 | Tool | Scope | 說明 |
 |---|---|---|
 | `homeinfo.get_overview` | read | **對話開場第一支**：一次取回 profile + folders + module 計數 + socials 計數 |
+| `brand.overview` | read | 整個品牌一次看完：品牌頁（SEO、分享圖、分頁／模組數）、官網各頁（slug／標題／kind／showInMenu／是否啟用、有無未發佈變更）、課程（`source`: online_course＝courses.* 可改／mall_course＝商城微課程／digital_product＝舊版數位商品課程）、商品、專欄文章；每區附 `dashboardUrl`，某區失敗回 `{ error }` 不影響其他區。要判斷「這個品牌有沒有課／商品」先看這支，不要只看 courses.list |
 | `mcp.info` | read | 伺服器版本／gitSha／工具數與 `schemaHash`。工具 schema 看起來跟實際行為對不上時先打這支：hash 變了＝你手上的 schema 是舊的，請重新連線取得新工具清單 |
 | `homeinfo.pulse_todos` | read | 待處理清單：過期倒數／限時、空的系統模組、沒看的留言／提問、超過 2 天沒跟進的留單、太久沒更新；每項附 `link` |
 | `homeinfo.module_activity` | read | 互動模組（留言板／Q&A／投票／快速 Pitch／洽詢／社交）自上次查看的新動態與最新 5 筆；`{ markSeen: "<實例id>" \| "all" }` 標已讀 |
@@ -54,10 +57,12 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 | Tool | Scope | 說明 |
 |---|---|---|
 | `profile.get` | read | 完整 profile |
-| `profile.update` | write | `name / description / mail / isPublic / publicEnabled / stickyNote / prefer3dFirst / seoTitle / seoDescription / socialOgImageUrl / hideFooterBranding / avatarCarousel` 等任意子集；`avatarCarousel` 見下方「大頭照輪播」 |
+| `profile.update` | write | `name / description / mail / isPublic / publicEnabled / stickyNote / prefer3dFirst / seoTitle / seoDescription / seoKeywords / seoAiMarkdown / socialOgImageUrl / hideFooterBranding / avatarCarousel` 等任意子集；`avatarCarousel` 見下方「大頭照輪播」。寫入後回讀比對，沒寫進去／被截斷的欄位列在 `ignoredFields`（含原因）。公開文字含電話或 Email 時回 `warnings` 隱私提醒——**轉述給使用者確認要公開**（`profile.get`、`socials.set/update` 也會提醒） |
 | `profile.set_image` | write | 設定 avatar / socialOgImage / brandLogo / footerLogo / favicon（瀏覽器分頁圖示，正方形 PNG/SVG；未設定時公開頁退回大頭貼）：`{ target, url }`（公開圖片 URL，後端 re-host）或 `{ target, assetId }`（`assets.upload` 取得） |
 | `profile.discovery_tags` | read | 品牌探索可用的內建標籤清單（slug / label / group） |
 | `profile.set_discovery` | write | 品牌探索設定：`{ enabled?, tags? }`，tags 最多 10 個，內建 slug（creator / food / travel…）或自訂 `#關鍵字`；省略 tags 保留既有 |
+
+> **SEO 與分享圖**：`seoKeywords`（逗號分隔）、`seoAiMarkdown`（給 AI 搜尋引擎讀的品牌介紹 Markdown：定位、服務、FAQ、聯絡方式）直接用 `profile.update` 寫。分享預覽圖（OG 圖，建議 1200×630）用 `profile.set_image { target: "socialOgImage", url }`（下載並轉存 CDN），或 `assets.upload` 後填 `socialOgImageUrl`。
 
 #### 大頭照輪播（`profile.update { avatarCarousel }`）
 公開頁的大頭照可以多張自動輪播。**主頭貼永遠是第一張**（用 `profile.set_image { target: "avatar" }` 設定），`avatarCarousel.images` 只放之後的圖片。
@@ -235,8 +240,10 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 | `site.apply_page_template` | write | `{ key, templateSlug, id | slug }` 把範本某一頁套到目前某一頁（只換區塊與頁面主題） |
 | `site.blocks.resolve` | read | `{ section }`：解析帶 `source` 的區塊，回 `{ items, rows, available, hidden, warnings }`，不寫入（見下方〈區塊資料連動〉） |
 | `site.blocks.catalog` | read | 全部區塊的 type／label／desc／`blank`（含所有欄位的空白預設）／**`fields`（欄位 schema：`{ 欄位: { type, enum?, required?, nullable?, items?, fields? } }`，含 items／tabs 巢狀欄位與圖示列舉；`includeFields:false` 可省）**；附 hlContent 的 sources／layouts／sorts、footerLayouts，以及 **`enums`＝所有可設定欄位的合法值**：`enums.site`（字體、contentDesign、footer.layout，以及 theme.menu.*／theme.mobileMenu.*／footer.socials[].icon／contact.phoneLinkMode）與 `enums.page`（content.style、intro.style、defaultEntrance、containerWidth、overlayStyle、section.sx.*）。不確定值就先查這裡，不要猜 |
-| `site.publish` | write | 發佈草稿到公開頁 |
-| `site.versions.list` / `site.versions.restore` | read / write | 版本紀錄與還原成草稿 |
+| `site.preview` | read | `{ slug? }` → `hasUnpublishedChanges`、`editorUrl`（後台編輯器，已登入可看草稿即時預覽）、`publishedUrl`。**沒有免登入的草稿網址**：要截圖驗草稿請使用者在 editorUrl 看，或發佈後截 publishedUrl，改壞用 versions.restore |
+| `site.check_readability` | read | `{ slug?, minRatio?=4.5, includeUnknown? }` 靜態檢查草稿各區塊文字／背景對比（WCAG）：`status: fail`＝確定看不清（例：深色模式頁裡放白底區塊→白底白字），`unknown`＝背景圖／漸層／動態背景要截圖確認。**發佈前跑一次** |
+| `site.publish` | write | 發佈草稿到公開頁；回 `cache`：`revalidated:true`＝公開頁快取已清除、重新整理即可；`false`＝約 1–3 分鐘內更新，截圖請在 `expectedBy` 之後 |
+| `site.versions.list` / `site.versions.restore` | read / write | 版本紀錄與還原成草稿（還原後要再 `site.publish`）。改壞了先 list 找改之前那版再 restore |
 
 > **頁面種類與結構（2026-10-13 起）**：
 > - `kind` 四種可用 MCP 建立：`builder`（區塊頁）／`content`（撈系統資料；`content.source` 可選 projects／services／mall／articles／news／courses／spaces／**events（活動：公開中與已結束的活動牆，卡片連到活動頁）**／about／contact／member／home）／`html`／`link`。
@@ -249,7 +256,9 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 > 要把品牌頁某分頁的模組放進官網：區塊 `{ type:"brandModules", folderId:<分頁 id 或 null＝全部>, layout:"bento"|"grid"|"two"|"stack"|"masonry", moduleIds?:[] }`，內容直接同步品牌頁（`folders.list` 取分頁 id）。
 > **資料視覺化區塊**（官網專屬一份資料，不連動品牌頁）：`{ type:"dataViz", module, data, eyebrow?, title?, width?: narrow|normal|wide }`。`module` 為 `data-chart`／`stat-cards`／`data-table`／`chart-gauge`／`markdown-card`／`d3-treemap`／`d3-sankey`／`d3-heatmap`／`mapbox-map`／`bar-3d`／`globe-3d`；`data` 與 `modules.add` 該模組的 data 同格式（嚴格驗證：未知欄位、enum、型別錯會回 `VALIDATION_FAILED`）。接公開 Google Sheet：先 `modules.sheet_preview` 讀資料→轉成主要欄位的文字當快照→`data.source { type:"gsheet", url, gid, range, headerRow, mode }` 一起寫入；`mode:"live"`（Creator+）只在官網生效，`vid` 由系統自動產生，不要自己帶。
 > **站台層連結規則（footer／menu.buttons／menu.cta／menu.topBar／menu.dock.links／mobileMenu 都適用）**：站內頁一律寫 `/site/<slug>`（例 `/site/pricing`），前台會解析成 `/@id/site/<slug>`，自訂網域也正確；**不要填 `/@id/site/…` 或 `https://hypelink.app/…` 絕對網址**（以前客戶被迫這樣填，現在不需要）。`#anchor` 可連到區塊的 `anchor`（平滑捲動）；mailto:／tel:／https:// 照寫。外部 https 連結預設另開分頁，站內頁同分頁；要明確指定用 `target: "newTab"|"same"`（menu.buttons[]／menu.dock.links[]／footer.columns[].items[] 都收）。
-> **導覽列右側按鈕**（`site.update { theme: { menu: {...} } }`）：`menu.buttons:[{ text, url, style?: solid|outline|text, newTab?, target?: newTab|same }]`＝最多 4 個純按鈕（不建頁面；url 可填 https、`/site/<slug>`、#anchor、mailto:、tel:），有設定就取代舊的單一 `menu.cta`；`menu.actions { cart?, inquiry?, language?: boolean, account?: full|icon|hidden }`＝系統按鈕顯示（未設＝有功能就顯示；詢價關掉後訪客詢價單有項目仍會出現；account:icon 只剩登入圖示／頭像）；`menu.alwaysMobile:true`＝桌機也預設收成漢堡。頁面不想出現在 Menu：`site.pages.update { slug, showInMenu:false }`（網址照樣能開）。
+> **導覽列右側按鈕**（`site.update { theme: { menu: {...} } }`）：`menu.buttons:[{ text, url, style?: solid|outline|text, newTab?, target?: newTab|same }]`＝最多 4 個純按鈕（不建頁面；url 可填 https、`/site/<slug>`、#anchor、mailto:、tel:），有設定就取代舊的單一 `menu.cta`；`menu.actions { cart?, inquiry?, language?: boolean, account?: full|icon|hidden }`＝系統按鈕顯示（未設＝有功能就顯示；詢價關掉後訪客詢價單有項目仍會出現；account:icon 只剩登入圖示／頭像）；`menu.alwaysMobile:true`＝桌機也預設收成漢堡。頁面不想出現在 Menu：`site.pages.update { slug, showInMenu:false }`（網址照樣能開；作品、商店頁還空著時就用這個先藏起來，不必重設整個選單；要整頁關掉用 `enabled:false`）。
+>
+> **寫入是深合併**（2026-12-01 起）：`site.update` 的 theme／footer／seo… 與 `site.pages.update` 的 theme／seo／content，每層物件都只更新有傳的欄位，沒帶的版面、動畫設定保留；**陣列整組取代**（`sections`、`menu.buttons`、`footer.columns`…），要清掉某欄位傳 `null`。回應的 `diff` 列出實際改到的路徑（`dry_run` 也有）——寫入前先 `dry_run` 看 diff，確認沒有動到不該動的。
 > **淺色版 LOGO（整站）**：`site.update` 頂層 `logoLightUrl`——深色背景區塊（giantWordmarkHero 的 `{logo}`、voidHero 等）遇到官網 LOGO 會自動換用；區塊另有 `logoTint: auto|light|dark|#hex`（auto 依 `bg.textLight`）把深色 LOGO 壓白／著色。沒有白色版時可用 `assets.upload` 的 `transform: { tint: "#ffffff", format: "png" }`（或 `invert:true`）從透明背景 LOGO 產生。
 > **透明 Menu 的 LOGO**：`menu.overlay:true`＋`overlayText:"light"` 時深色 LOGO 會看不見——`menu.overlayLogo: "auto-invert"`（只對 LOGO 圖套反白濾鏡，頭像不受影響）或 `"url"`＋`menu.logoLightUrl`（自己上傳的淺色版）；捲動補回背景後恢復原 LOGO；`"none"`＝不處理。
 > **Menu 布林欄位可明確關閉**：`menu.linkNumbers`／`hideOnScroll`／`shrinkOnScroll` 傳 `false` 會存成 false（範本預設開的也能關），不再被當成「未設定」。

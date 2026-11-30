@@ -255,6 +255,7 @@ verrity／nexra／sanjaya 一型：暖黑或紫黑底、米白字、16–24px �
 
 ## 8. 動畫與效能
 - 進站動畫 `theme.intro.style`（counter／curtain／wordmark）一個站選一種，文字用品牌名；不需要就 none。
+- 發佈前跑 `site.check_readability`：深色模式頁面裡的淺色底區塊、或淺色底勾了 `bg.textLight`，會變白底白字；有背景圖的區塊回 unknown，要截圖確認。
 - 區塊進場預設開；客戶回報「標題不見」「捲動卡」時先關掉再查：整站 `site.update { theme:{ motion:{ blocks:false } } }` 或單頁 `theme.animation.blocksEnabled:false`。
 - 毛玻璃 Menu（`menu.glass`）好看但吃效能；圖多的長頁可改實色 Menu。
 - 載入指示器 `theme.loading { enabled, style }` 與品牌一致（logo 脈動最不突兀）。

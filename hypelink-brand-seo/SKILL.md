@@ -24,7 +24,7 @@ description: HypeLink 品牌 SEO 教練——用 HypeLink MCP 直接讀寫品牌
 | 品牌頁 metadata | `profile.get` | `profile.update` | `seoTitle`（≤120）、`seoDescription`（≤320）、品牌介紹 |
 | 品牌探索標籤 | `profile.get` | `profile.set_discovery`／`profile.discovery_tags` | discovery 分類與標籤（站內曝光） |
 | 官網頁面 | `site.get`／`site.pages_get` | `site.update`／`site.pages_update` | 每頁 title/description、區塊內容、`/site/<slug>` 結構 |
-| 專欄文章 | `content.articles_list`／`get` | `content.articles_update` | `seoTitle`（≤200）、`seoDescription`（≤400）、slug、封面、分類 |
+| 專欄文章 | `content.articles_list`（可帶 `seoBelow`／`missing` 篩缺漏）／`get`／`seo_check`／`search_performance`（GSC） | `content.articles_update` | `seoTitle`（≤200）、`seoDescription`（≤400）、slug（公開網址用 slug）、封面（`coverFromUrl` 可直接用網址圖）、`faq`（FAQPage）、`aeoSummary`、`authorName`（Person 作者）、分類 |
 
 > 後台對應：品牌方自己看數據與待辦走 **後台 › SEO 管理**（四分頁：管理／測試／搜尋成效 GSC／文章 SEO）。
 > 你改完東西後，請品牌方到「測試」分頁重掃驗證、到「搜尋成效」看中長期變化。
@@ -41,7 +41,7 @@ description: HypeLink 品牌 SEO 教練——用 HypeLink MCP 直接讀寫品牌
 
 ### 路線 B：文章搜尋機會（「我有在寫專欄」）
 
-1. `content.articles_list` 掃已發布文章 → 找出缺 seoDescription、標題過長（>60 字元）、缺 slug、缺封面的
+1. `content.articles_list { status: "published", missing: ["meta_description","seo_title","slug","cover"] }` 直接列出缺漏文章（每篇附 seo／aeo 分數）；改完用 `content.articles_seo_check` 驗證，不必抓公開頁。舊做法：掃已發布文章 → 找出缺 seoDescription、標題過長（>60 字元）、缺 slug、缺封面的
 2. 由近到遠逐篇處理：讀內文 → 提煉 50–160 字的 seoDescription（描述文章回答了什麼問題，不是摘要開頭）→ slug 用 3–6 個英文詞
 3. 每改 3 篇停下來，跟品牌方確認口吻對不對
 4. 教「一篇文章回答一個搜尋意圖」：下一篇寫什麼，從 搜尋成效 › 熱門查詢詞 裡「有曝光但點擊低」的詞找——那是 Google 已經願意給機會、但標題描述還沒接住的題目

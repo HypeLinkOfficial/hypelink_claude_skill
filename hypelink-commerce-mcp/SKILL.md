@@ -35,8 +35,9 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 | `courses:read` / `courses:write` | 線上課程：課程/章節/單元、學員名單、數據 |
 | `affiliates:read` / `affiliates:write` | 聯盟行銷：夥伴、歸因訂單、出金查詢 |
 | `payconnect:read` | PayConnect（唯讀）：訂單查詢、會員資格／付款狀態查詢；品牌需先在 dashboard「PayConnect」頁啟用 |
+| `payments:read` / `payments:write` | 金流（Pro 以上、僅擁有者或管理員）：金流申請與審核狀態、貨到付款收款／拒收、聯盟出金標記已付／作廢。與 `mall:write` 分開；OAuth 授權頁預設不勾、「全部開放」也不含，需個別勾選 |
 
-部分寫入工具支援 `dry_run: true`（inputSchema 有才支援）；破壞性操作（`*.delete` 等）一律兩段 `confirmToken`。
+部分寫入工具支援 `dry_run: true`（inputSchema 有才支援）；**不支援的寫入工具帶了 `dry_run` 會回 `DRY_RUN_UNSUPPORTED` 且不執行**（不會再被當一般欄位吞掉而真的寫入）。破壞性操作（`*.delete` 等）一律兩段 `confirmToken`。
 
 ---
 
@@ -133,7 +134,7 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
   - `scarcity`、`allowDiscountCode`、`maxQtyPerOrder`。
 - **貨到付款 `checkout.cod`**：`{enabled, channels: [cvs|home], maxAmount, maxPendingPerPhone, fee, note}`。`fee` 是手續費（元），買家選貨到付款時加在總額上；`maxAmount` 以不含手續費的金額判斷。只適用實體商品。
 - **已發布的頁面改了立即生效**（正在結帳的買家會被要求重新確認）。改價格類設定（多件優惠、加購價、手續費）前先把要改的內容講給使用者確認。
-- **不開放**：標記已收款、標記拒收（請走 dashboard）；Conversions API 權杖（機密，`get` 只回遮罩，`update` 帶 `tracking` 時沿用原本的權杖）。
+- 標記已收款／拒收改用 `mall.orders.mark_cod`（`payments:write`，見「七、金流」）；Conversions API 權杖（機密，`get` 只回遮罩，`update` 帶 `tracking` 時沿用原本的權杖）。
 - `adSpend` 是使用者自己填的廣告花費，用來算投報率——不要自己估，請使用者提供數字。
 
 ## 三、線上課程（`courses:*`）
@@ -141,14 +142,19 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 | Tool | Scope | 說明 |
 |---|---|---|
 | `courses.list / get` | read | 課程列表 / 單一課程 |
-| `courses.create / update / delete` | write | 課程 CRUD（`delete` 兩階段） |
-| `courses.chapters.add / update / delete` | write | 章節 |
-| `courses.lessons.add / update / delete` | write | 單元 |
+| `courses.create / update / delete` | write | 課程 CRUD（`delete` 兩階段）；`update` 可改 `slug`、`instructor { name, title, avatarUrl, bio }`、`instructorAuthorized` 等 |
+| `courses.publish` | write | `action: publish｜unpublish`＝上架（status active）／下架（inactive）；上架前需 `instructorAuthorized: true` |
+| `courses.chapters.add / update / delete` | write | 章節（`title`，也接受 `name`） |
+| `courses.lessons.add / update / delete` | write | 單元：`add` 可一次帶齊 `type／videoSource／videoUrl／content／durationMin／isPreview／price／drip*／activityConfig／attachments` |
 | `courses.students` | read | 學員名單（**含個資**） |
 | `courses.analytics` | read | 課程數據 |
 
-- **影片檔上傳（multipart）不開放於 API** —— 請走 dashboard；外部影片連結可經 `courses.lessons.update` 設定。
-- 建課標準順序：`courses.create` →（記下回傳 id）→ `courses.chapters.add` ×N →每章 `courses.lessons.add` ×N。
+- **所有課程寫入工具都支援 `dry_run`**，回 `changes`（before／after），不寫入。
+- schema 列出全部欄位、未列出的直接 `VALIDATION_FAILED`（例如 `status` 只能 `draft｜active｜inactive`，不是 `published`）。
+- 寫入後回 `course`（整門課最新內容含章節／單元）＋ `dashboardUrl`（後台編輯頁）＋ `previewUrl`（公開課程頁）；章節／單元工具另回該筆 `chapter`／`lesson`。
+- **講義檔**：`assets.create_upload_url { kind: "file", mimeType, bytes }` → PUT 上傳 → `assets.confirm_upload { kind: "file", key, fileName }` 拿 `url`，再放進單元 `attachments: [{ name, url }]`（整組取代，最多 20 個）。支援 PDF／PowerPoint／Word／Excel／ZIP，上限 100MB；只有能看這個單元的學員拿得到下載連結。
+- **影片檔上傳（multipart）不開放於 API** —— 請走 dashboard；外部影片用 `videoSource: "embed"`＋`videoUrl`。
+- 建課標準順序：`courses.create` →（記下回傳 uuid）→ `courses.chapters.add` ×N → 每章 `courses.lessons.add` ×N（一次帶齊欄位）→ 使用者確認後 `courses.publish`。
 - `courses.students` 含學員個資，比照名單匯出處理。
 
 ---
@@ -165,7 +171,7 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 | `affiliates.payouts.list` | read | 出金單列表 |
 | `affiliates.payouts.get` | read | 單一出金單 |
 
-- **出金單的建立、標記已付與作廢不開放於 API**（金錢敏感）—— 出金**只有查詢**；實際操作請走 dashboard「聯盟行銷 > 出金」。
+- **出金單的建立不開放於 API**（金錢敏感，請走 dashboard「聯盟行銷 > 出金」）；**標記已付／作廢**用 `affiliates.payouts.mark`（`payments:write`，見「七、金流」）。
 - `affiliates.create` 帶 `sendInvite: true` 會寄信：先 `dry_run`（檢查重複 Email／優惠碼、回 `willSendInviteTo`）確認再送。
 
 ---
@@ -200,6 +206,22 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 
 ---
 
+## 七、金流（`payments:*`，Pro 以上；僅品牌擁有者或管理員）
+
+| Tool | Scope | 說明 |
+|---|---|---|
+| `payments.providers.status` | read | `{ provider?: "payuni", includeSubmissions? }`：統一金流（PAYUNi 代理商開店）申請人資料（身分證字號／統編只回遮蔽值）、各商店狀態（`platform_review` 平台審核中 → `pending` 已送件金流商 → `active` 已開通；`platform_rejected`／`need_info`／`rejected` 附 `statusReason`）、`currentStatus`、`canApply`、品牌頁完備度清單 |
+| `payments.providers.apply` | write | `{ applicant?, store? }`（至少一項）：`applicant`＝申請人（`applicantType` personal/company、`name`、`ubn`、`email`、`mobile`、`lineId`、`productDescription`；公司另需主聯絡人與負責人 `mcName`/`mcId`），`store`＝開店（`features`、`contactName`、`merAddr`、`merAddrPost`、`merUnitPrice`…）。送出後先進 HypeLink 平台審核，核准才送件統一金流；會寄「已收到申請」信 |
+| `mall.orders.mark_cod` | write | `{ orderUuid, status: "paid"｜"rejected", block?, note? }`：貨到付款（一頁商店）待收款訂單。`paid`＝轉已付款（等級授予、品牌通知、`order.paid` webhook；不寄買家信）；`rejected`＝取消訂單、釋放庫存，`block` 預設 true 把收件手機／Email 加入限制名單。🧪 跟一頁商店一樣僅內部帳號 |
+| `affiliates.payouts.mark` | write | `{ payoutUuid, status: "paid"｜"void", paidAt?, reference?, method?, note? }`：只限 `pending`。`paid` 會通知夥伴（站內＋Email），`reference` 併入備註；`void`＝作廢、所含分潤（商城訂單＋非商城付費）回未結池 |
+
+- **寫入一律兩段確認**：第一次呼叫（不帶 `confirmToken`）**不執行**，回 `changes`（由真實資料算出的全部副作用，例如拒收：訂單取消、回補 N 件、限制名單新增或拒收次數 +1）＋ `confirmToken`；把 `changes` 唸給使用者確認後，5 分鐘內帶 `confirmToken` 與**完全相同的參數**再呼叫。`dry_run: true` 只回 `changes`。成功後回更新後的完整紀錄（訂單／出金單／金流狀態）。
+- 身分：一般協作者（editor）一律 `SCOPE_DENIED`；管理員需品牌擁有者在「設定 > 協作者」開啟財務權限。方案未達 Pro 回 `PLAN_REQUIRED`。
+- 稽核：每次呼叫寫 `mcp_audit_log`（token、操作者、遮蔽後參數；身分證字號／統編只留前 3 碼、銀行帳號只留末 4 碼）。
+- 仍不開放：結帳、退款、出金單建立、金流金鑰設定、PAYUNi 商店取消／重查（請走 dashboard）。
+
+---
+
 ## 推薦工作流程
 
 1. **開場先讀**：對應 `*.list`（`lead_pages.list` / `mall.products.list` / `mall.orders.list` / `courses.list` / `affiliates.list` / `payconnect.orders.list`）看現況，再動作。
@@ -211,7 +233,7 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 
 ## 安全規則（務必遵守）
 
-1. **金錢敏感操作不要嘗試繞道**：結帳 / 退款 / 出金建立與付款一律不在 API，直接告知使用者到 dashboard 操作。
+1. **金錢敏感操作不要嘗試繞道**：結帳 / 退款 / 出金建立一律不在 API，直接告知使用者到 dashboard 操作；`payments:write` 的工具每次都要讓使用者看過 `changes` 再帶 `confirmToken` 執行，不可自行確認。
 2. **個資保護**：`leads.list`、`mall.orders.*`、`courses.students`、`payconnect.*` 回傳含個資，不要貼到公開頻道 / 檔案；必要時遮罩 Email / 電話。
 3. **永遠 dry-run 後才寫**（除非使用者明確說直接執行）。
 4. **不存 token**：只走 MCP transport，不要印到 chat / 寫檔 / 進 git。
@@ -221,7 +243,9 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 
 | Code | 處理 |
 |---|---|
-| `SCOPE_DENIED` | token 缺對應 scope（或非付費方案）；請使用者重新產生 |
+| `SCOPE_DENIED` | token 缺對應 scope（或非付費方案）；請使用者重新產生。金流工具另可能是「非擁有者／管理員」或「管理員未開財務權限」，看 message |
+| `PLAN_REQUIRED` | 方案未達門檻（金流工具需 Pro 以上）；請擁有者或操作者帳號升級 |
+| `CONFIRM_INVALID` | `confirmToken` 過期（5 分鐘）或參數與第一次不同；不帶 token 重新呼叫 |
 | `RATE_LIMIT` | 約 60 req/min；等 30 秒重試 |
 | `VALIDATION_FAILED` | 看 message；多為欄位格式（價格 / 庫存 / URL / enum） |
 | `NOT_FOUND` | product/order/course/affiliate id 不存在；先對應 `list` 確認。訊息是 `Unknown tool` 且工具屬名單神器／PayConnect → 測試中功能，非內部帳號不開放 |

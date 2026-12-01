@@ -2,6 +2,35 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.02（官網 MCP 細粒度修改）
+
+**品牌頁／官網（brand-page、brand-site-design）**
+- 新 `site.sections.patch`：用路徑（`items.2.title`）只改區塊裡的單一欄位，任何區塊類型都能用；回每個路徑的 before／after，不回整頁。
+- 新 `site.pages.outline`（區塊簡表）、`site.search`（草稿全文搜尋，含選單、頁尾、SEO、widgetCss、自由排版節點，可加作品與文章）、`site.replace_text`（全站純文字取代，先 dry_run、帶 expectedCount 執行）。
+- 新 `site.versions.diff`（比較版本／草稿／已發佈）；`site.versions.restore` 可帶 `pageSlug` 只還原一頁。
+- `site.nodes.patch` 只回改到的節點（`returnRoot:true` 才回整棵）；`site.blocks.catalog` 新增 `compact`。
+- 修正：整頁寫入時每個區塊都報「uid 是未見過的欄位」的誤報；`brandMark.text` 給陣列被誤報成「未被接受」（其實已存成 text＋aliases）。
+- 區塊目錄新增 `limits`（平台做不到的事：有聲自動播放、程式控制 Spotify／YouTube 嵌入等）。
+
+**官網渲染與資料（brand-site）**
+- 文字 token 自動帶入（任何區塊欄位與自由排版節點文字都可用，公開頁由後端換好、編輯器畫布即時預覽）：
+  - 數量：`{count:projects}`、`{count:projects|category=講座分享}`（分類名稱或 slug）、`{count:projects|tag=日本}`、`{count:articles}`／`events`／`products`／`courses`／`news`
+  - 年份：`{years:projects}`（2019–2025）、`{since:projects}`、`{until:projects}`、`{year}`；別名 `{projects.count}`、`{projects.years}`
+  - 單筆欄位（卡片綁一件專案）：`{project:<slug或uuid>.title|summary|coverUrl|url|date|year|client|category}`，也有 `article:`／`event:`／`product:`／`course:`／`news:`
+  - 寫錯的（例 `{count: projects}`、`{stats.total}`）與找不到的資料會原樣顯示，發佈前檢查會列出來。
+- 可綁資料的區塊要「指定哪幾件」用 `source.pick: ["slug", …]`（依順序、只取這些）。
+- 透明 Menu `theme.menu.overlayText` 新增 `auto`（未設也視為 auto）：首屏是淺色純色底（沒勾白字、頁面不是深色）時自動用深色字與一般 LOGO；照片／素材庫背景維持白字。明確設 light／dark 照設定。
+- 自由排版按鈕預設只包住文字寬度（不再被 row 等分或手機版拉滿）；設了 `widths` 比例或行內寬度照設定。
+- 自由排版文字 class 加 `hl-latin` 可讓 + - × 等符號用西文字體顯示（自訂 cls 會取代預設 class，要一起寫例 `hl-h2 hl-latin`）。
+- dock／側欄選單時，浮動播放器在桌機改放右下，不再蓋住選單的收合鈕。
+- 發佈前檢查函式（後端 `checkSiteBeforePublish`）：斷掉的站內連結與錨點、按鈕沒連結、空圖片、沒被換掉的 token、對比不足。
+
+**發佈前檢查與試跑預覽（MCP）**
+- 新 `site.check`：發佈前檢查（broken_link／missing_anchor／empty_link／empty_image／unresolved_token／low_contrast），每筆帶 page、sectionIndex、path、severity。
+- `site.publish` 回應附 `preflight`（錯誤摘要與前 5 筆），不擋發佈。
+- `site.sections.patch`、`site.nodes.patch`、`site.pages.update` 的試跑與寫入回 `displayPreview`：含 token 的字串用品牌真實資料換字後的實際顯示文字（`shows`）與換不掉的寫法（`unresolved`，並發 warning）。
+- `theme.menu.overlayText` 接受 `auto`。
+
 ## 2026.12.01
 
 **全部工具共用**

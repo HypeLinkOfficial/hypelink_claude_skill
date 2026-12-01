@@ -256,6 +256,9 @@ verrity／nexra／sanjaya 一型：暖黑或紫黑底、米白字、16–24px �
 ## 8. 動畫與效能
 - 進站動畫 `theme.intro.style`（counter／curtain／wordmark）一個站選一種，文字用品牌名；不需要就 none。
 - 發佈前跑 `site.check_readability`：深色模式頁面裡的淺色底區塊、或淺色底勾了 `bg.textLight`，會變白底白字；有背景圖的區塊回 unknown，要截圖確認。
+- 發佈前再跑 `site.versions.diff`（預設比對已發佈版與草稿），把這次會改到的頁與區塊唸給使用者確認；只改壞一頁時用 `site.versions.restore { versionUuid, pageSlug }` 單頁還原。
+- 改文案不要整頁 sections 重送：`site.pages.outline` 定位區塊 → `site.sections.patch` 只改那個欄位。換品牌符號或統一用字用 `site.search`／`site.replace_text`（先 dry_run）。
+- 做不到的需求先講清楚：有聲音的自動播放（瀏覽器禁止，影片只能靜音自動播）、由程式控制 Spotify／YouTube 嵌入播放（官方 iframe 不開放）。
 - 區塊進場預設開；客戶回報「標題不見」「捲動卡」時先關掉再查：整站 `site.update { theme:{ motion:{ blocks:false } } }` 或單頁 `theme.animation.blocksEnabled:false`。
 - 毛玻璃 Menu（`menu.glass`）好看但吃效能；圖多的長頁可改實色 Menu。
 - 載入指示器 `theme.loading { enabled, style }` 與品牌一致（logo 脈動最不突兀）。
@@ -351,3 +354,15 @@ verrity／nexra／sanjaya 一型：暖黑或紫黑底、米白字、16–24px �
 | Logo 列寫著「合作夥伴 1」 | 佔位文字沒換；問使用者真實客戶名稱，或先拿掉這段 |
 | SVG 圖示在官網破圖 | 2026-10-19 前上傳的 SVG 網址沒有 `.svg`，被送去圖片壓縮；重新 `assets.upload`（不帶 transform），不要轉 PNG |
 | `site.publish`／`folders.list` 被擋下 | 是 MCP 客戶端（Claude）的工具確認擋的，不是 HypeLink 拒絕（HypeLink 拒絕會回 `SCOPE_DENIED`／`PLAN_REQUIRED` 錯誤碼）。不要重試；發布請使用者在後台自己按「更新發布」，或請他在客戶端允許該工具 |
+
+## 自動帶入數字與年份（token）＋發佈前檢查（2026.12.02）
+
+區塊任何文字欄位、自由排版節點文字都能寫 token，公開頁由伺服器用品牌真實資料換掉：
+- 數量：`{count:projects}`、`{count:projects|category=講座分享}`（分類名稱或 slug）、`{count:projects|tag=日本}`；`articles`／`events`／`products`／`courses`／`news` 同樣寫法。
+- 年份：`{years:projects}`（例 2019–2025）、`{since:projects}`、`{until:projects}`、`{year}`。
+- 單筆欄位（一張卡片綁一件專案）：`{project:<slug或uuid>.title|summary|coverUrl|url|date|year|client|category}`，也有 `article:`／`event:`／`product:`／`course:`／`news:`。
+- 冒號後不能有空格；寫錯會原樣顯示。**寫入或試跑後看回應的 `displayPreview.shows`**（實際顯示的文字）與 `unresolved`，不要只看 ok。
+- 可綁資料的區塊要指定哪幾件：`source.pick: ["slug", …]`。
+
+發佈流程：`site.check`（修掉 error：斷連結、找不到的錨點、按鈕沒連結、空圖、換不掉的 token、對比不足）→ `site.publish`（回應的 `preflight` 再確認一次）→ 打開公開頁截圖看過。後台寫入成功不代表畫面正確。
+

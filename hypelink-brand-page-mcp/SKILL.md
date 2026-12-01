@@ -5,7 +5,7 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 
 # Skill：HypeLink 品牌頁 MCP 操作
 
-> 版本 2026.12.01 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
+> 版本 2026.12.02 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
 
 透過 **HypeLink MCP server** 製作與維護一個品牌的**公開頁內容與外觀**：
 首頁資訊（profile / folders / links / page modules / socials）＋ 設計主題（design / theme）＋ **品牌官網（site：頁面、範本、頁尾、發佈）**。
@@ -234,16 +234,21 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 | `site.pages.reorder` | write | `{ orderedIds | orderedSlugs }` |
 | `site.sections.style_set` | write | `{ id|slug, uid|index, box?, el?, replace? }`。區塊用 `uid` 指定（固定代號，`site.pages.get` 的 `sections[].uid`，也是後台「複製區塊 ID」複製到的值；順序調動不會指錯），沒有才用 `index`；`site.sections.unlock`、`site.nodes.patch` 相同。只改一個區塊的樣式：`box`＝外框四邊間距與各裝置隱藏；`el`＝元素樣式（鍵＝eyebrow／title／subtitle／text／button／image／card）。預設合併，`replace:true` 整個取代，給 null 清掉 |
 | `site.sections.unlock` | write | `{ id|slug, index, dry_run? }`。把現成區塊解鎖成自由排版（`type:'layout'`）。有樣板的拆成容器與元件；其他（表單、3D、捲動場景等）整塊包成 `block` 節點。解鎖後不能鎖回去，要還原用 `site.versions.restore` |
-| `site.nodes.patch` | write | `{ id|slug, index, ops:[…], dry_run? }`。逐節點改自由排版：`set`（改欄位）、`insert`（加進容器）、`remove`、`move`（before／after／inside）。任何一步失敗整批不寫入 |
+| `site.nodes.patch` | write | `{ id|slug, uid|index, ops:[…], dry_run?, returnRoot? }`。逐節點改自由排版：`set`（改欄位）、`insert`（加進容器）、`remove`、`move`（before／after／inside）。任何一步失敗整批不寫入。**回應只回改到的節點**（`changed`，容器附 childCount），要整棵樹帶 `returnRoot:true` |
+| `site.sections.patch` | write | **改現成區塊的單一欄位（最常用）**：`{ id|slug, uid|index, ops:[{ op:set|unset|insert|remove|move, path:"items.2.title", value?, index?, to? }], dry_run? }`。不必整頁 sections 重送、不會誤改其他區塊；改完跑同一套區塊驗證，回每個路徑的 before／after。路徑錯（例：陣列只有 3 項卻改 items.5）回 `VALIDATION_FAILED`，`details.path` 與 `nextStep` 會講怎麼修 |
+| `site.pages.outline` | read | `{ slug? }` 每頁的區塊簡表：index／type／uid／一行摘要（標題）。定位區塊先用這支，不必讀整頁 |
+| `site.search` | read | `{ q, pages?, caseSensitive?, includeContent?, limit? }` 在**草稿**裡找文字：頁面標題／SEO／頁首文字／widgetCss、所有區塊字串（含自由排版節點、連結）、選單、頁尾、整站 SEO；`includeContent:true` 也找作品與專欄文章。回 page／sectionIndex／uid／path／snippet，path 可直接給 `site.sections.patch` |
+| `site.replace_text` | write | `{ replacements:[{ from, to }], pages?, includeContent?, expectedCount?, dry_run? }` 全站純文字取代（區分大小寫，不是正規表示式；不動 uid／id／type）。**先 dry_run** 看所有命中與 total，使用者確認後帶 `expectedCount: total` 執行（期間內容被改過回 `CONFLICT`）。官網改在草稿要再 publish；作品與文章是直接改正式內容 |
 | `site.templates.list` | read | 官網範本庫（92 個）：`category`／`q` 過濾；回每頁 slug 與區塊型別 |
 | `site.apply_template` | write | `{ key, mode?: replace|append, applyTheme?: true }`——跟 dashboard「使用官網範本」一樣：replace 取代所有 builder 頁（首頁保留 id／slug）、內容頁不動；applyTheme 連主色／字體／背景／Menu／內容頁設計／頁尾版型一起換 |
 | `site.apply_page_template` | write | `{ key, templateSlug, id | slug }` 把範本某一頁套到目前某一頁（只換區塊與頁面主題） |
 | `site.blocks.resolve` | read | `{ section }`：解析帶 `source` 的區塊，回 `{ items, rows, available, hidden, warnings }`，不寫入（見下方〈區塊資料連動〉） |
-| `site.blocks.catalog` | read | 全部區塊的 type／label／desc／`blank`（含所有欄位的空白預設）／**`fields`（欄位 schema：`{ 欄位: { type, enum?, required?, nullable?, items?, fields? } }`，含 items／tabs 巢狀欄位與圖示列舉；`includeFields:false` 可省）**；附 hlContent 的 sources／layouts／sorts、footerLayouts，以及 **`enums`＝所有可設定欄位的合法值**：`enums.site`（字體、contentDesign、footer.layout，以及 theme.menu.*／theme.mobileMenu.*／footer.socials[].icon／contact.phoneLinkMode）與 `enums.page`（content.style、intro.style、defaultEntrance、containerWidth、overlayStyle、section.sx.*）。不確定值就先查這裡，不要猜 |
+| `site.blocks.catalog` | read | **省流量：查單一區塊欄位用 `{ type, compact:true }`**（只回 type／label／desc／fields／binding／limits，不附 blank、enums、notes）。完整模式回全部區塊的 type／label／desc／`blank`（含所有欄位的空白預設）／**`fields`（欄位 schema：`{ 欄位: { type, enum?, required?, nullable?, items?, fields? } }`，含 items／tabs 巢狀欄位與圖示列舉；`includeFields:false` 可省）**；附 hlContent 的 sources／layouts／sorts、footerLayouts，以及 **`enums`＝所有可設定欄位的合法值**：`enums.site`（字體、contentDesign、footer.layout，以及 theme.menu.*／theme.mobileMenu.*／footer.socials[].icon／contact.phoneLinkMode）與 `enums.page`（content.style、intro.style、defaultEntrance、containerWidth、overlayStyle、section.sx.*）。不確定值就先查這裡，不要猜 |
 | `site.preview` | read | `{ slug? }` → `hasUnpublishedChanges`、`editorUrl`（後台編輯器，已登入可看草稿即時預覽）、`publishedUrl`。**沒有免登入的草稿網址**：要截圖驗草稿請使用者在 editorUrl 看，或發佈後截 publishedUrl，改壞用 versions.restore |
 | `site.check_readability` | read | `{ slug?, minRatio?=4.5, includeUnknown? }` 靜態檢查草稿各區塊文字／背景對比（WCAG）：`status: fail`＝確定看不清（例：深色模式頁裡放白底區塊→白底白字），`unknown`＝背景圖／漸層／動態背景要截圖確認。**發佈前跑一次** |
 | `site.publish` | write | 發佈草稿到公開頁；回 `cache`：`revalidated:true`＝公開頁快取已清除、重新整理即可；`false`＝約 1–3 分鐘內更新，截圖請在 `expectedBy` 之後 |
-| `site.versions.list` / `site.versions.restore` | read / write | 版本紀錄與還原成草稿（還原後要再 `site.publish`）。改壞了先 list 找改之前那版再 restore |
+| `site.versions.list` / `site.versions.restore` | read / write | 版本紀錄與還原成草稿（還原後要再 `site.publish`；還原前的草稿會另存一版）。`restore { versionUuid, pageSlug }`＝**只還原一頁**，其他頁與整站設定不動。改壞了先 list → diff → restore |
+| `site.versions.diff` | read | `{ from?, to?, slug? }`：from／to 填版本 uuid、`draft` 或 `published`，預設 published→draft＝「這次發佈會改什麼」。回每頁 added／removed／changed，changed 列出區塊層級變化（用 uid 配對，含改到的欄位路徑）與整站設定改到的路徑。**發佈前跑一次給使用者看** |
 
 > **頁面種類與結構（2026-10-13 起）**：
 > - `kind` 四種可用 MCP 建立：`builder`（區塊頁）／`content`（撈系統資料；`content.source` 可選 projects／services／mall／articles／news／courses／spaces／**events（活動：公開中與已結束的活動牆，卡片連到活動頁）**／about／contact／member／home）／`html`／`link`。
@@ -252,7 +257,10 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 > - **子頁面**：任何非首頁的頁面（含小工具頁）都可用 `parentId` 掛到一個上層頁面底下（只允許一層），Menu 會收成上層的下拉；內容頁另可用 `content.categoriesInMenu` 把分類做成子目錄。
 > **SEO 欄位**：`site.update { seo: { title, description, keywords（逗號分隔）, ogImageUrl（1200×630）, geoSummary（給 AI 搜尋引用的品牌摘要，150–400 字事實句）, faq:[{q,a}]（≤20，輸出 FAQPage） } }`；單頁 `site.pages.update { slug, seo: { title?, description? } }`（`seo.title` 會整串取代該頁標題，沒填則自動組「全站標題 · 頁面名稱」）。沒有單頁分享圖。寫法與字數見 `hypelink-brand-site-design` §9。
 >
-> **建議流程**：`site.get` → `site.templates.list { category }` → `site.apply_template { key, dry_run:true }` 給使用者看會變成哪些頁 → 正式套用 → 用 `site.pages.update` 改文案（取 `site.pages.get` 的 sections，改字後整組寫回）→ `site.publish`。
+> **建議流程**：`site.get` → `site.templates.list { category }` → `site.apply_template { key, dry_run:true }` 給使用者看會變成哪些頁 → 正式套用 → **改文案用 `site.pages.outline` 定位、`site.sections.patch` 逐欄位改**（不要整頁 sections 重送：首頁常 15KB，容易誤改其他區塊）→ `site.versions.diff` 給使用者看 → `site.publish`。
+> **全站換字（例：品牌符號 `+-x` 換成 `+−×`）**：`site.search { q, includeContent:true }` 看分布 → `site.replace_text { replacements, includeContent:true, dry_run:true }` 給使用者看所有命中 → 帶 `expectedCount` 執行 → `site.publish`。品牌符號建議設 `site.update { brandMark }` 換成 LOGO 圖，就不必到處改字。
+> **平台限制（做不到的事，先跟使用者說清楚，不要反覆嘗試）**：瀏覽器不允許有聲音的自動播放——背景／封面影片只能靜音自動播放；Spotify／Apple Music／YouTube 是官方嵌入播放器，無法由程式觸發播放、暫停、切歌或讀播放狀態（`trackListPlayer` 的曲目清單只是顯示用）；浮動播放器要訪客先互動才會出聲。各區塊的限制見 `site.blocks.catalog` 的 `limits`。
+> **`brandMark.text` 給陣列**：第一個存成 `text`，其餘併進 `aliases`，讀回時看到 text 是字串是正常的，不是被忽略。
 > 要把品牌頁某分頁的模組放進官網：區塊 `{ type:"brandModules", folderId:<分頁 id 或 null＝全部>, layout:"bento"|"grid"|"two"|"stack"|"masonry", moduleIds?:[] }`，內容直接同步品牌頁（`folders.list` 取分頁 id）。
 > **資料視覺化區塊**（官網專屬一份資料，不連動品牌頁）：`{ type:"dataViz", module, data, eyebrow?, title?, width?: narrow|normal|wide }`。`module` 為 `data-chart`／`stat-cards`／`data-table`／`chart-gauge`／`markdown-card`／`d3-treemap`／`d3-sankey`／`d3-heatmap`／`mapbox-map`／`bar-3d`／`globe-3d`；`data` 與 `modules.add` 該模組的 data 同格式（嚴格驗證：未知欄位、enum、型別錯會回 `VALIDATION_FAILED`）。接公開 Google Sheet：先 `modules.sheet_preview` 讀資料→轉成主要欄位的文字當快照→`data.source { type:"gsheet", url, gid, range, headerRow, mode }` 一起寫入；`mode:"live"`（Creator+）只在官網生效，`vid` 由系統自動產生，不要自己帶。
 > **站台層連結規則（footer／menu.buttons／menu.cta／menu.topBar／menu.dock.links／mobileMenu 都適用）**：站內頁一律寫 `/site/<slug>`（例 `/site/pricing`），前台會解析成 `/@id/site/<slug>`，自訂網域也正確；**不要填 `/@id/site/…` 或 `https://hypelink.app/…` 絕對網址**（以前客戶被迫這樣填，現在不需要）。`#anchor` 可連到區塊的 `anchor`（平滑捲動）；mailto:／tel:／https:// 照寫。外部 https 連結預設另開分頁，站內頁同分頁；要明確指定用 `target: "newTab"|"same"`（menu.buttons[]／menu.dock.links[]／footer.columns[].items[] 都收）。
@@ -453,3 +461,15 @@ MCP 對首頁資訊 / 設計的任何寫入都會：寫入既有 entities、觸�
    - `AAA`：區塊切換成 AAA 版本（不隱藏）——無自動動態（輪播全部列出、3D 改靜態圖）、按鈕 44px、對比 7:1、子頁麵包屑、表單送出前確認；只有 `aaa:false` 的區塊被隱藏。
 6. 平台已自動處理：焦點框、「暫停動態」按鈕、減少動態、跳到主要內容、表單標籤、主色按鈕對比（不足時自動微調主色明度）。
 7. 內容層仍需配合：自訂文字／背景色對比、連結文字避免「點此」、richtext 可用 `<abbr title>`（縮寫）、`<ruby>`（讀音）、`<span lang="en">`（外語段落）。
+
+## 自動帶入數字與年份（token）＋發佈前檢查（2026.12.02）
+
+區塊任何文字欄位、自由排版節點文字都能寫 token，公開頁由伺服器用品牌真實資料換掉：
+- 數量：`{count:projects}`、`{count:projects|category=講座分享}`（分類名稱或 slug）、`{count:projects|tag=日本}`；`articles`／`events`／`products`／`courses`／`news` 同樣寫法。
+- 年份：`{years:projects}`（例 2019–2025）、`{since:projects}`、`{until:projects}`、`{year}`。
+- 單筆欄位（一張卡片綁一件專案）：`{project:<slug或uuid>.title|summary|coverUrl|url|date|year|client|category}`，也有 `article:`／`event:`／`product:`／`course:`／`news:`。
+- 冒號後不能有空格；寫錯會原樣顯示。**寫入或試跑後看回應的 `displayPreview.shows`**（實際顯示的文字）與 `unresolved`，不要只看 ok。
+- 可綁資料的區塊要指定哪幾件：`source.pick: ["slug", …]`。
+
+發佈流程：`site.check`（修掉 error：斷連結、找不到的錨點、按鈕沒連結、空圖、換不掉的 token、對比不足）→ `site.publish`（回應的 `preflight` 再確認一次）→ 打開公開頁截圖看過。後台寫入成功不代表畫面正確。
+

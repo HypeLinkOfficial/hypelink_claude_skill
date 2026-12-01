@@ -24,6 +24,7 @@
 - 自由排版文字 class 加 `hl-latin` 可讓 + - × 等符號用西文字體顯示（自訂 cls 會取代預設 class，要一起寫例 `hl-h2 hl-latin`）。
 - dock／側欄選單時，浮動播放器在桌機改放右下，不再蓋住選單的收合鈕。
 - 選單新增「左右面板」版型 `theme.mobileMenu.layout: "split"`：左邊品牌卡（`brand: { logo, logoHeight, slogan（可 \n 換行）, sloganSize, links[≤6], showSocials }`）、右邊導覽卡（欄數 `columns: 1|2|3`），兩張圓角卡四周露出 `panelGutterColor`（點了關閉）；另有 `panelInset`／`panelGutter`／`panelRadius`／`panelBg`／`brandWidth`（px 或 "30%"）、`eyebrow: none|index|custom`（custom 用各頁 `site.pages.update` 的 `menuEyebrow`）、`eyebrowStyle: mono|text`、`closeStyle: box|thin-x`。手機左卡收成上方一列。
+- 選單開關動畫：`animation` 新增 `slide-in`（整片從 `slideFrom: right|left|top` 邊緣滑入）；`exitAnimation: auto|fade|none`（auto＝開啟動畫反向播完才消失，現在是預設行為）、`duration: 200–800`、`easing`（CSS 關鍵字或 cubic-bezier）、`pushContent`（開啟時頁面主體往反方向推 12%）。動畫播放中不接受再次開關；減少動態設定下直接顯示／隱藏。
 - `site.update` 的 `theme.mobileMenu` 有未知欄位或不合法的值（例 `layout:"foo"`）時整筆擋下、回 `invalidFields`，原本的設定不變（以前會靜默存成 null）。
 - 發佈前檢查函式（後端 `checkSiteBeforePublish`）：斷掉的站內連結與錨點、按鈕沒連結、空圖片、沒被換掉的 token、對比不足。
 

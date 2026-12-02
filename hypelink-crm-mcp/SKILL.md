@@ -1,15 +1,20 @@
 ---
 name: hypelink-crm-mcp
-description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › CRM）——客戶主檔與跟進（備註、互動、銷售階段、關心程度、下次跟進）、標籤庫、CRM 分類、自訂欄位、分群（segments）、儀表板與行事曆，以及把名單神器的名單轉成客戶。當使用者要用 Claude 經 /mcp 查客戶、記錄拜訪、推進銷售階段、整理標籤與分群時使用。會扣 SP 的 AI 功能、群發送出、檔案上傳仍在 dashboard。
+description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › CRM）與會員經營——客戶主檔與跟進（備註、互動、銷售階段、關心程度、下次跟進）、標籤庫、CRM 分類、自訂欄位、分群（segments）、儀表板與行事曆、把名單神器的名單轉成客戶，以及會員等級與權益（crm.tiers.*）、品牌點數（設定／規則／流水／發點／點數碼 crm.points.*）、優惠券查詢、加入方式設定。當使用者要用 Claude 經 /mcp 查客戶、記錄拜訪、推進銷售階段、整理標籤與分群時使用。會扣 SP 的 AI 功能、群發送出、檔案上傳仍在 dashboard。
 ---
 
 # Skill：HypeLink CRM MCP 操作
+
+> 版本 2026.12.03 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
 
 透過 **HypeLink MCP server** 經營一個品牌的 **CRM**（dashboard：商業工具 › CRM），scope `crm:read` / `crm:write`。
 
 > 名單神器（名單匣）、商城、課程、聯盟見 `hypelink-commerce-mcp`；活動報名者見 `hypelink-event-mcp`。
 
 ## 何時使用
+
+- 「把銅牌會員的權益改成生日禮＋95 折」「新增一個金卡等級，門檻 3000 點」→ `crm.tiers.*`（**不要用 design.put 改 memberTiers**，那不會生效）
+- 「發 50 點給這三位會員」「建一個 SUMMER 點數碼」→ `crm.points.*`
 
 - 「幫我查采婕這個客戶，最近有哪些互動」
 - 「把丈量表單進來的名單建成客戶，標成『已聯絡』」
@@ -29,8 +34,8 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 
 | Scope | 範圍 |
 |---|---|
-| `crm:read` | 客戶列表與詳細、標籤庫、分類、自訂欄位定義、分群與人數、儀表板、行事曆 |
-| `crm:write` | 建立／更新／刪除客戶、備註與互動、標籤庫／分類／欄位／分群管理、名單轉客戶 |
+| `crm:read` | 客戶列表與詳細、標籤庫、分類、自訂欄位定義、分群與人數、儀表板、行事曆、會員等級、品牌點數設定／流水／排行、點數碼、優惠券、加入設定 |
+| `crm:write` | 建立／更新／刪除客戶、備註與互動、標籤庫／分類／欄位／分群管理、名單轉客戶、會員等級與升級規則、品牌點數設定與發點、點數碼、加入設定 |
 
 部分寫入工具支援 `dry_run: true`（inputSchema 有才支援）；破壞性操作一律兩段 `confirmToken`（5 分鐘內帶回＋相同參數）。
 
@@ -40,10 +45,10 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 
 | Tool | Scope | 說明 |
 |---|---|---|
-| `crm.members.list` | read | 分頁列表；`q` 關鍵字、`status`、`kind`(person/company)、`careLevel`、`stage`、`category`、`tag`、`followUp`(overdue/today/due/week/scheduled/none)、`fanLevel`(normal/regular/super/ultra/none)、`fanMin`(0~100)、`sort`（含 `fan_desc` 鐵粉指數高→低）；每筆帶 `fanScore`／`fanLevel` |
+| `crm.members.list` | read | 分頁列表；`q` 關鍵字、`status`、`kind`(person/company)、`careLevel`、`stage`、`category`、`tag`、`followUp`(overdue/today/due/week/scheduled/none)、`fanLevel`(normal/regular/super/ultra/none)、`fanMin`(0~100)、`tier`（等級 key 或名稱）、`sort`（含 `fan_desc` 鐵粉指數高→低）；每筆帶 `fanScore`／`fanLevel` |
 | `crm.members.get` | read | `{ memberUuid }` 完整資料：標籤、分類、自訂欄位、備註、互動紀錄、活動時間軸、購買紀錄、關係人 |
 | `crm.members.create` | write | `{ name, email?, phone?, lineId?, instagram?, kind?, description?, preferences?, birthday?, careLevel?, salesStage?, tags?, categories?, customFields?, nextFollowUpAt?, nextFollowUpReason? }` |
-| `crm.members.update` | write | `{ memberUuid, ...同上, status? }` 部分更新；`tags` / `categories` 整組取代；`salesStage: null` 清除；`customFields` 只更新給定 key |
+| `crm.members.update` | write | `{ memberUuid, ...同上, status?, tier? }` 部分更新；`tier`＝等級 key（`crm.tiers.get`）或名稱，等同後台「設定等級」（手動授權；付費／自動升級授權不受影響，生效等級取最高者）；`tags` / `categories` 整組取代；`salesStage: null` 清除；`customFields` 只更新給定 key |
 | `crm.members.add_note` | write | `{ memberUuid, content }` |
 | `crm.members.add_interaction` | write | `{ memberUuid, type, note?, occurredAt? }`；type 例 call / meeting / email / line / visit / other；會更新最近互動與互動分數 |
 | `crm.members.delete` | write | 兩階段確認 |
@@ -77,7 +82,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 | 葉節點 | 用途 |
 |---|---|
 | `{ type:'tag', tagKey }` | 有某個標籤 |
-| `{ type:'tier', tiers:['vip','svip'] }` | 會員等級 |
+| `{ type:'tier', tiers:['vip','tier_a1b2c3'] }` | 會員等級（填 `crm.tiers.get` 的 key 或名稱） |
 | `{ type:'sales_stage', stages:['quoting','won'] }` | 銷售階段 |
 | `{ type:'care_level', levels:['high'] }` | 關心程度 |
 | `{ type:'category', categories:['老客戶'] }` | CRM 分類 |
@@ -136,6 +141,39 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 | Tool | Scope | 說明 |
 |---|---|---|
 | `leads.convert_to_member` | `crm:write` | `{ leadUuid }` 以 email 比對建立或連結客戶，回 `{ memberUuid, created }`；名單需有 email（名單本身用 `leads.list` 查，見 commerce skill）。本工具屬 CRM 正式工具、不受測試分類限制；但 `leads.list` 等其餘 `leads.*` 仍在「測試」分類只開給內部帳號，其他 token 會回 `Unknown tool` |
+
+## 九、會員經營：等級與權益（`crm.tiers.*`）
+
+對應後台「會員經營 › 等級與權益」。等級清單是全站唯一一份（存在 `designSettings.memberTiers`，但**只能經這組工具寫入**——`design.put` 帶 `memberTiers` 不會生效，會回 `ignoredFields`）。其他工具的等級欄位（`allowedTiers`、`minTierKey`、`tierKey`、`crm.members.update.tier`、分群 `tier`）都填這裡的 `key`。
+
+| Tool | Scope | 說明 |
+|---|---|---|
+| `crm.tiers.get` | read | `tiers`（由低到高：`key`／`name`／`rank`／`threshold`／`perks`／`color`／`imageUrl`／`description`／`welcomeCouponUuid`／`freeConsultations`／`newsletterSubscribersJoin`）、`rules`（`metric: off\|points\|spend`、`downgrade`、`notifyOnUpgrade`）、`memberCounts` |
+| `crm.tiers.update` | write | `{ tiers?, rules?, allowRemove?, dry_run? }`。`tiers`＝**完整清單、由低到高**（最多 10）：既有等級帶 `key`，沒給的欄位沿用現值（`null`＝清除）；沒帶 key 但名稱與既有等級相同會自動對回該等級；新等級不帶 key。第一級門檻固定 0、之後須遞增、名稱不可重複、`perks` 最多 8 條各 ≤ 60 字。**沒列到的既有等級會被刪除**（會員與授權改歸較低等級）——必須帶 `allowRemove:true`，請先 `dry_run` 看 `removed` 並向使用者確認。只改規則可只帶 `rules`。儲存後背景重算全部會員等級 |
+| `crm.tiers.recompute` | write | 依目前規則立即重算全部會員等級，回 `{ evaluated, changed }` |
+
+> 改一個等級的權益：`crm.tiers.get` → 把全部等級（帶 key）放進 `tiers`，只在要改的那列加 `perks` → `crm.tiers.update`。
+
+## 十、會員經營：品牌點數（`crm.points.*`）
+
+對應後台「會員經營 › 品牌點數」。點數只存在有 HypeLink 帳號的會員身上（沒帳號的 CRM 客戶無法持有）。
+
+| Tool | Scope | 說明 |
+|---|---|---|
+| `crm.points.settings.get` | read | `settings`（enabled、name、unitLabel、圖示、color、decimalPlaces、`rules` 自動發點規則）、`summary`（流通中、持有人數、本月發出／使用）、`ruleStats`（各規則 id 的發放次數／人數） |
+| `crm.points.settings.update` | write | 部分更新；`rules` 整組取代（保留既有規則 `id` 才不會重置領取次數）。規則：`{ event: member_join\|event_register\|event_checkin\|referral_bound…, delta, enabled?, perUserLimit?, triggerBy?: member\|referee, referrerDelta?, couponUuid?, referrerCouponUuid?, filter? }`。凍結狀態由平台管理，不能改 |
+| `crm.points.ledger` | read | `{ memberUuid?, direction?: earn\|spend, page?, pageSize? }` 流水（帶 user 名稱／email）；給 memberUuid 時另回 `balance` |
+| `crm.points.leaderboard` | read | `{ period?: all\|30d\|7d, limit? }` |
+| `crm.points.grant` | write | `{ memberUuids?, emails?, delta, reason, dry_run? }` 手動發點／扣點（負數＝扣），合計最多 500 人；單次上限依方案。**執行前向使用者確認對象與點數**，先 `dry_run` 看誰會被略過 |
+| `crm.points.codes.list` / `create` / `update` / `delete` | read / write | 臨時點數碼：`{ code?, title?, points, totalLimit?, perUserLimit?, enabled?, startsAt?, endsAt? }`；code 留空自動產生；刪除兩段確認 |
+
+## 十一、會員經營：優惠券與加入方式
+
+| Tool | Scope | 說明 |
+|---|---|---|
+| `crm.coupons.list` | read | 品牌優惠券與領取／使用統計；`uuid` 用在 `crm.tiers.update` 的 `welcomeCouponUuid`、點數規則的 `couponUuid`。建立／修改優惠券目前在 dashboard |
+| `crm.join_settings.get` | read | 加入方式設定：`fields`、`customQuestions`、`requireApproval`、`consentRequired`／`consentText`、`welcome`、`templates`（歡迎信／生日信…）、`memberProfile`、`joinPayment`（唯讀）。從未設定過回 `null` |
+| `crm.join_settings.update` | write | 部分更新：`welcome`／`memberProfile` 只改給的欄位；`fields` 依 `key`、`templates` 依 `id` 合併；`customQuestions` 整組取代。付費加入（`joinPayment`）留在 dashboard |
 
 ## 推薦工作流程
 

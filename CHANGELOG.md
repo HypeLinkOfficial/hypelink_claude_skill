@@ -2,6 +2,18 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.03（會員經營：等級與權益、品牌點數、加入方式）
+
+**CRM／會員經營（crm）**
+- 修正：用 MCP 設定／更新會員等級沒有生效。以前只能用 `design.put` 寫 `designSettings.memberTiers`，但等級只准由等級服務寫入，`design.put` 會沿用線上等級卻回 ok。現在 `design.put` 帶不同的 `memberTiers` 會回 `ignoredFields` 並不送出這個 key；改等級一律用新工具：
+  - `crm.tiers.get`：等級清單（key／名稱／門檻／權益／顏色／升級禮券）、升級規則、各級會員數。
+  - `crm.tiers.update`：完整清單由低到高；帶 key 的列沒給的欄位沿用現值、只給名稱會自動對回同名等級；會刪除既有等級時必須 `allowRemove:true`（先 `dry_run` 看 `removed`）。可只改 `rules`。
+  - `crm.tiers.recompute`：依規則重算全部會員等級。
+- `crm.members.update`／`create`／`bulk_*` 新增 `tier`（等於後台「設定等級」）；`crm.members.list` 新增 `tier` 篩選；分群 `tier` 條件說明改為填等級 key 或名稱。
+- 品牌點數：`crm.points.settings.get`／`settings.update`（部分更新、凍結狀態不可改）、`crm.points.ledger`、`crm.points.leaderboard`、`crm.points.grant`（發點／扣點，最多 500 人，支援 dry_run）、`crm.points.codes.list／create／update／delete`。
+- `crm.coupons.list`（唯讀，含領取統計）、`crm.join_settings.get`／`update`（入會表單、審核、個資同意、歡迎區塊、通知信範本；付費加入仍在後台）。
+- 修正：後台「加入方式」存檔會用載入當下的舊快照蓋掉「等級與權益」剛改的升級規則；現在升級規則一律保留現值。
+
 ## 2026.12.02（電子發票需 Creator 方案）
 
 **電子發票（einvoice）**

@@ -5,7 +5,7 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 
 # Skill：HypeLink 品牌頁 MCP 操作
 
-> 版本 2026.12.02 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
+> 版本 2026.12.03 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
 
 透過 **HypeLink MCP server** 製作與維護一個品牌的**公開頁內容與外觀**：
 首頁資訊（profile / folders / links / page modules / socials）＋ 設計主題（design / theme）＋ **品牌官網（site：頁面、範本、頁尾、發佈）**。
@@ -208,7 +208,7 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 | Tool | Scope | 說明 |
 |---|---|---|
 | `design.get` | read | 取得目前 `designSettings` |
-| `design.put` | write | **整包替換** `designSettings`（`{ settings }`）—— 風險高，務必先 `design.get` 再做最小變更 |
+| `design.put` | write | **整包替換** `designSettings`（`{ settings }`）—— 風險高，務必先 `design.get` 再做最小變更。`memberTiers`（會員等級）**不會經此寫入**：內容有變時回 `ignoredFields`，改等級請用 `crm.tiers.update`（見 `hypelink-crm-mcp`） |
 | `design.set_colors` | write | 只改顏色、其他設定不動：`{ brandColor?, titleColor?, handleColor?, bioColor? }`；`brandColor` 為 `#RRGGBB`，三個文字顏色可填 `#RRGGBB`（自訂）、`"brand"`（跟隨品牌色）或 `"auto"`（清除覆寫） |
 | `design.set_theme` | write | 套用內建主題（`{ themeId }`，例如 `builtin-original` / `builtin-dark` / `builtin-notion`…）；**換主題會保留品牌色與文字顏色覆寫** |
 | `design.publish` | write | **發佈設計**：`design.put`／`set_colors`／`set_theme` 都只存草稿（同後台「儲存」），訪客看不到；改完呼叫 `design.publish`（等同後台「更新發佈」）才上線。`design.get` 與寫入回傳的 `hasUnpublishedChanges` 告訴你是否還有未發佈變更 |

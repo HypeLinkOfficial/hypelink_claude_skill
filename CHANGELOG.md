@@ -2,6 +2,29 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.02（電子發票需 Creator 方案）
+
+**電子發票（einvoice）**
+- `einvoice.invoices.list`／`einvoice.invoices.import` 需品牌擁有者為 Creator 方案（含）以上，Free 方案回 `CREATOR_PLAN_REQUIRED`；後台「電子發票」「報價單」工具同步加上 Creator 門檻。
+
+## 2026.12.02（電子報：一定要用自訂網域寄、信譽提醒信）
+
+**電子報（newsletter）**
+- 寄出電子報（立即寄、排程）與「詢問訂閱意願」一律要先綁定並驗證自訂寄件網域，不能再用 hypelink.app 寄大量信；測試信、訂閱確認信不受影響。沒綁網域時 dashboard 會擋下並提示去「自訂網域」，用 MCP 準備草稿時請先提醒使用者。
+- 信譽度提醒（退信 2%／檢舉 0.1%）與自動暫停（退信 5%／檢舉 0.3%）除了站內通知，現在也寄 Email 給品牌擁有者；電子報頁首顯示提醒或暫停橫幅。
+
+## 2026.12.02（官網 v11：選單寬度與分裝置、token 別名、回應瘦身）
+
+**品牌頁／官網（brand-page、brand-site-design）**
+- 左右面板選單新增 `menuWidth`（px 數字、"480px"、"75%"，可分裝置；平板與手機沒設一律 100%）、`menuAlign: right|left|center`、`uncoveredStyle: dim|page|blur|dim+blur`、`uncoveredClose`（點沒蓋到的區域關閉，預設 true）。
+- 分裝置寫法 `{ d, t, m }`（桌機 ≥1024／平板 768–1023／手機 <768）：`fontSize`、`itemGap`、`childFontSize`、`panelGutter`、`panelInset`、`menuWidth`；沒給的平板沿用桌機、手機沿用平板（`panelInset`／`panelGutter` 手機預設 8）。`panelInset` 也可寫四邊 `{ top, right, bottom, left }`。
+- `brand.showSocialsMobile`：手機在右卡最下方放社群圖示。
+- 修正：手機右卡被鎖在一屏、內容溢到底色上；左右面板開著時頂欄的關閉鈕仍可聚焦（現在只剩面板裡那一顆）；用滑鼠或手指開啟時關閉鈕出現藍色焦點圈（現在只在鍵盤操作時出現，顏色跟選單主色）。
+- 數量／年份 token 別名：`{yearMin:projects}`／`{yearMax:projects}`（＝since／until）、網址參數寫法 `{count:projects?categories=實習生分享&tags=日本}`，值用逗號列多個＝符合任一。
+- 頁面層 `site.pages.update` 的 `theme.headerTone: auto|light|dark`：蓋過整站 `theme.menu.overlayText`；首段沒設背景色時 auto 判斷不了，淺色頁首請直接設 `dark`。
+- `site.update` 預設不再回整份 config（約 15KB），只回 `diff`；要整份帶 `returnConfig: true` 或用 `site.get`。
+- 部署時會比對前端選單型別快照與 MCP 欄位定義，不一致就停止部署。
+
 ## 2026.12.02（官網 MCP 細粒度修改）
 
 **品牌頁／官網（brand-page、brand-site-design）**

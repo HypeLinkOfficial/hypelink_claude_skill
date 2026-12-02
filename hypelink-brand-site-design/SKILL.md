@@ -235,6 +235,7 @@ verrity／nexra／sanjaya 一型：暖黑或紫黑底、米白字、16–24px �
 - **主色底收尾 `ctaBand`**：`bg.color` 直接用品牌主色即可——主按鈕與底色對比不足時自動改白底主色字（≥ 4.5:1），不必再換淺灰底避開。
 - **全螢幕選單**：半透明淺色面板（例 `mobileMenu.backgroundColor:"rgba(255,255,255,0.92)"`）打開時頂欄 LOGO／✕ 會自動變深色；選單只想放頁面連結就設 `mobileMenu.showButtons:false`、`showAccount:false`。
 - **左右面板選單**（品牌感強的事務所、工作室）：`mobileMenu { layout:"split", columns:2, brand:{ slogan:"加減乘，\n都為人。", showSocials:true }, eyebrow:"index", closeStyle:"thin-x", panelGutterColor:"#EDEDE8" }`——左卡放 LOGO＋標語＋社群，右卡兩欄導覽，主項目上方自動「01 — ABOUT」小標；要自訂小標用 `eyebrow:"custom"`＋各頁 `menuEyebrow`。
+- **桌機只蓋右側 3/4**：`mobileMenu { menuWidth:{ d:"75%" }, menuAlign:"right", uncoveredStyle:"dim" }`，左側露出暗化的原頁面、點了就關；平板與手機自動全螢幕。手機想要更緊湊用分裝置值，例 `itemGap:{ d:14, m:6 }`、`fontSize:{ d:40, m:28 }`、`panelInset:{ d:24, m:8 }`。
 - **頁尾 contact 版型去重複**：`footer.showHoursColumn:false`＋`footer.contactFields`（不放 `line` 就不露出 LINE），有 `footer.columns` 時照自訂連結欄排。
 - **地圖據點 `mapCard`**：`useSiteContact:true` 直接帶入 `site.update { contact }` 的地址／電話／傳真／Email／LINE／營業時間（一處維護）；要個別覆寫再填 `fax`／`email`／`lineId` 等欄位。
 - **音樂／Podcast `trackListPlayer`**：`embed { provider: spotify|apple|youtube, url }` 貼一般分享網址（Spotify playlist／album／track、Apple Music、YouTube 播放清單或影片）就改成 iframe 播放器、不自動播放；沒有 embed 時用內建波形播放器播 `tracks[{ title, artist?, audioUrl（mp3 直連）, coverUrl?, duration?, peaks? }]`。有 embed 時 `tracks[].url` 變成「點曲目開新分頁」的連結（例該首歌的 Spotify 頁）；`links[]` 每行「平台名｜網址」做外部平台按鈕。

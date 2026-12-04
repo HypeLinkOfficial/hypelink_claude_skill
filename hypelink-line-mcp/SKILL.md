@@ -5,9 +5,9 @@ description: 透過 HypeLink MCP server 經營品牌的 LINE 官方帳號（line
 
 # Skill：HypeLink LINE 整合 MCP 操作
 
-版本 2026.12.03
+版本 2026.12.04
 
-透過 **HypeLink MCP server** 幫品牌經營 **LINE 官方帳號**（`line:*`，75 支工具），對應後台「數位工具 › LINE 整合」的所有分頁。
+透過 **HypeLink MCP server** 幫品牌經營 **LINE 官方帳號**（`line:*`，81 支工具），對應後台「數位工具 › LINE 整合」的所有分頁。
 
 ## 何時使用
 
@@ -43,7 +43,13 @@ description: 透過 HypeLink MCP server 經營品牌的 LINE 官方帳號（line
 ### Flex 訊息
 - `line.flex_theme.get` 取品牌配色、`line.flex.sources` 取商品／活動資料，組出 bubble 或 carousel，經 `line.conversations.reply { flex:{ altText, contents } }` 送出。
 
+### 商店／預約／會員自動通知
+- `line.settings.update { commerce:{ shop:{ productUuids, notify:{paid,shipped,delivered,refunded}, cartReminder:{enabled,afterHours,couponCode} }, booking:{ typeSlugs, notify:{confirmed,cancelled}, reminder:{enabled,hoursBefore} }, member:{ tierUp, event:{registered,checkin,lottery}, course:{enabled,inactiveDays} } } }` 只帶要改的欄位。
+- 通知由排程送出（訂單 2 分鐘、預約／活動 5 分鐘、購物車／升級 15 分鐘、課程每小時），每則只送一次；好友需已綁定會員（以會員 Email 對應訂單／預約／報名）。會用推播額度。
+- 卡片連結都帶 `utm_source=line_oa`，結帳後計入 LINE 營收。
+
 ### 分眾推播
+0. AI 建議受眾：`line.broadcasts.audience_presets { keyword? }` → 把選定的 `filter` 放進 `audienceFilter.segment`（`audienceType:"filter"`），送出時才解析名單。
 1. `line.broadcasts.preview_cost { audienceType, audienceFilter, messageCount }`。
 2. `line.broadcasts.create { title, messages, audienceType, audienceFilter, scheduledAt? }`（建立草稿不會送出；有 `scheduledAt` 會到時自動送）。
 3. 使用者同意後 `line.broadcasts.send { broadcastUuid }`。
@@ -51,11 +57,17 @@ description: 透過 HypeLink MCP server 經營品牌的 LINE 官方帳號（line
 ### 圖文選單
 - 基礎選單：`line.rich_menus.basic_get` → `basic_update { layout, slots }` → `basic_publish`。
 - 自訂選單：圖片先用 `assets.upload` 上傳拿網址 → `line.rich_menus.save { name, size, areas, imageUrl }` → `line.rich_menus.publish`。
-- 分眾選單：`line.rich_menu_rules.save { name, richMenuUuid, conditions }` → `line.rich_menu_rules.apply { dry_run:true }` 看各選單人數 → 確認後不帶 dry_run 再套用。
+- 預設選單歷史紀錄：`line.rich_menus.snapshot_current` 把 LINE 上目前的預設選單存一份（kind=history）；`line.rich_menus.restore { menuUuid }` 還原成預設（會改變好友看到的選單，需使用者同意）。
+- 受眾客製化選單：`line.rich_menus.save { kind:"audience", … }` 建立 → `line.rich_menus.publish { menuUuid, asDefault:false }` 只上傳不設預設 → `line.rich_menu_rules.save { name, richMenuUuid, conditions }`（條件：分類／標籤／等級／積分／是否綁定／LINE 標籤，以及流程變數 `vars:[{ scope:"local|global", name, op:"gte", value:"100" }]`）→ `line.rich_menu_rules.apply { dry_run:true }` 看各選單人數 → 確認後不帶 dry_run 再套用。流程改了變數或標籤時，該好友的選單會立即重新判斷。
 
 ### 互動式 AI Bot
 - 先 `line.automations.list` 看現有流程的 `flow` 格式；複雜流程可用 `line.automations.ai_build { prompt }`（扣 SP）產生。
 - 存檔前 `line.automations.simulate { flow, event:{ kind:"text", text } }` 試跑，再 `line.automations.save`。
+- **Flex 卡片節點**：message 節點用 `{ kind:"flex", altText, cards:[{ badge?, title, subtitle?, body?, imageUrl?, buttons?:[{ label, text? | uri? }] }], quickReplies? }`，`save`／`simulate`／`ai_build` 會依品牌 Flex 配色展開成 bubble（1 張）或 carousel（2~10 張）；每張最多 3 個按鈕，`text` 按鈕送出文字（可接關鍵字或等待回覆）、`uri` 只能 https。也可以直接給 `flex`（bubble／carousel JSON）。文字可用 `{{變數}}`。
+- **API 請求節點** `http_request`：`{ method, url, headers:[{key,value}], bodyType:"json|form|text", body, timeoutSec, mappings:[{ path:"data.items[0].name", saveAs, scope:"local|global" }], saveRaw }`，出口 `ok`／`fail`，另寫入 `{{local.api_status}}`、`{{local.api_error}}`。只能呼叫公開網址；金鑰會明文存在流程裡。
+- **商品卡／預約卡／品牌點數節點**：`shop { productUuids?, max? }` 送商品輪播卡（好友按「立即購買」在 LINE 內開商品頁直接結帳）、`booking { typeSlugs? }` 送預約卡、`points { op:"add|deduct|check", amount, reason }`（出口 ok／fail，之後可用 `{{local.points}}`、`{{local.tier}}`；好友需已綁定會員且有 HypeLink 帳號）。商品 uuid／預約 slug 用 `line.commerce.catalog` 查。
+- **流程成效**：`line.automations.stats { ruleUuid, days }` 回執行次數、人數、每個節點觸及數（nodeHits）與流程卡片帶來的營收；全品牌 LINE 營收用 `line.commerce.revenue`。
+- **自動推播**：觸發節點 `data.allowPush`（預設 true）。設 false＝只用免費回覆，超過 5 個對話框、或沒有回覆權杖（例如綁定會員觸發）的訊息直接不送，不扣訊息額度；`simulate` 會照這個規則顯示實際送出的訊息。
 - 設定（平台查詢、上下班時間、AI 自動總結／智慧回覆／自動監控、喚醒詞、歡迎訊息）：`line.settings.get` → `line.settings.update` 只帶要改的段落與欄位，其餘沿用；陣列欄位整組取代。
 - AI 自動監控：`line.settings.update { aiMonitor:{ enabled:true, intervalMinutes:30, rules:{ negative:true }, notify:{ email:true } } }`；看結果用 `line.ai_monitor.get { alertsOnly:true }`。
 

@@ -255,6 +255,14 @@ verrity／nexra／sanjaya 一型：暖黑或紫黑底、米白字、16–24px �
 
 客戶牆、作品輪播、精選專案、團隊、產業星系這類「之後還會增減」的內容，先放進資料模組（作品專案＋分類＋自訂欄位），區塊用 `source` 連動（欄位見 `hypelink-brand-page-mcp` 的〈區塊資料連動〉）。判斷：同一批資料會出現在兩個以上區塊、或品牌會自己新增 → 一律連動；一次性的文案卡片 → 手動 items。身份／產業這類小字放 `customFields`（如 `role`、`industry`），封面以外的多張照片放 `gallery`，首頁精選用 `featured` 篩，不要另開分類。詳細頁網址交給 `@detailUrl`，不要手寫 `/site/...` 連結。
 
+## 7.15 詳細頁範本：作品／文章／商品的單篇版面（2026.12.05）
+作品專案、專欄文章、商品的詳細頁預設是固定版面；要跟官網一致時，用**詳細頁範本**排一次、所有資料自動套用（概念同 WordPress／Elementor 的單篇範本）。
+- `site.detail_templates.get { kind }` 先看 `reference.slots`（可放的動態區）與 `reference.fields`（可帶的文字欄位）。
+- 起手 `site.detail_templates.update { kind, starter:true, dry_run:true }` → 確認後正式寫入，再 `site.detail_templates.get` 取 sections 改。
+- 在插槽之間穿插一般區塊：標題大字（`<h1>{item.title}</h1>`）、圖片區塊網址填 `{item.cover}`、CTA 區塊、品牌標語。插槽本身（`{item:content}`、`{item:buybox}`…）由系統渲染，維持付費牆、會員鎖、購買流程，**不要把內文或價格手抄進區塊**。
+- 公開頁（`/@id/projects/<slug>`、`/@id/articles/<uuid>`、`/@id/mall/<slug>`）預設沿用官網範本；公開頁要維持原本樣子或另一套版面，設 `publicSameAsSite:false`，再 `target:"public"`（`enabled:false`＝公開頁用原本版面）。
+- 只改單一頁的細節用 `site.pages.update { slug, pageCss }`（這一頁的 CSS），不要為了一頁去動全站 theme。
+
 ## 8. 動畫與效能
 - 進站動畫 `theme.intro.style`（counter／curtain／wordmark）一個站選一種，文字用品牌名；不需要就 none。
 - 發佈前跑 `site.check_readability`：深色模式頁面裡的淺色底區塊、或淺色底勾了 `bg.textLight`，會變白底白字；有背景圖的區塊回 unknown，要截圖確認。

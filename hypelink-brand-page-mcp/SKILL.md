@@ -5,7 +5,7 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 
 # Skill：HypeLink 品牌頁 MCP 操作
 
-> 版本 2026.12.03 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
+> 版本 2026.12.05 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
 
 透過 **HypeLink MCP server** 製作與維護一個品牌的**公開頁內容與外觀**：
 首頁資訊（profile / folders / links / page modules / socials）＋ 設計主題（design / theme）＋ **品牌官網（site：頁面、範本、頁尾、發佈）**。
@@ -25,7 +25,11 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 ## 重要前提與邊界
 
 - **MCP 操作的是「已存在的品牌」**。建立品牌實體本身（hypelink shell）走 dashboard / onboarding，**MCP 沒有 `hypelinks.create`**。先確認品牌已存在、且使用者已產生 token。
-- **一個 token 綁定一個 brand**：server 由 token 解析 `hypeId`，呼叫工具時**不需**自己帶 hypeId。
+- **一個 token 預設綁定一個 brand**：server 由 token 解析 `hypeId`，呼叫工具時**不需**自己帶 hypeId。
+- **多品牌連線**（claude.ai 連接器授權頁勾選多個品牌時）：工具清單會多出 `brands.list`，且**每個工具都多一個 `brand` 參數**（例 `"@handle"`，列舉授權的品牌）。沒帶＝預設品牌（`brands.list` 的 `isDefault`）。
+  - 使用者沒講清楚是哪個品牌時**先問**，尤其是寫入與刪除；回應的 `_meta.brand` 是這次實際操作的品牌，轉述時一併說明。
+  - 確認碼（`confirmToken`）綁定品牌：在 A 品牌拿到的確認碼只能在 A 品牌用（要帶同樣的 `brand`）；確認時 `warnings` 第一行會寫出品牌名稱，先跟使用者確認。
+  - 不在清單內的品牌、或使用者已失去管理權限的品牌回 `SCOPE_DENIED`；要加品牌請使用者重新連線並在授權頁多勾選（之後新建的品牌不會自動加入）。
 - Server 端點：`POST https://api.hypelink.app/mcp`，`Authorization: Bearer hl_pat_<token>`（HTTP transport，MCP 2025-03-26）。
 - Token 在 dashboard `/dashboard/brands/[hypeId]/settings/api-tokens` 產生；scope 不足會回 `SCOPE_DENIED`。
 
@@ -229,7 +233,9 @@ description: 透過 HypeLink MCP server 製作 / 編輯品牌頁（首頁資訊�
 | `site.pages.list` | read | 頁面清單（＝Menu 順序）：id／slug／title／kind／sectionTypes／contentSource／parentId（子頁面的上層 id）／widgetUuid |
 | `site.pages.get` | read | `{ id | slug }` 單頁完整內容（builder 的 sections／theme）；kind=widget 的小工具頁多回 `widget`（小工具完整原始碼 html／css／js 或 sections，唯讀）與 `widgetCss`（品牌樣式覆蓋） |
 | `site.pages.create` | write | `{ title, kind?, slug?, sections?, theme?, content?, link?, html?, showInMenu?, visibility?, position?, parentId? }`（`visibility: "member"`＝會員限定頁，搭配 `allowedTiers` 限定會員等級、`password` 密碼鎖——鎖頁前要使用者明確同意；`parentId`＝掛在某上層頁面底下成為子頁面，只允許一層；首頁不能當上層）。`dry_run:true` 回 `{ valid, invalidFields, ignoredFields, warnings }`（見〈catalog fields 與 dry_run〉） |
-| `site.pages.update` | write | 部分更新；可帶 `parentId`（改掛到別的上層或 null 升回上層頁面）；kind=widget 可帶 `widgetCss`（覆蓋 CSS，接在小工具 CSS 之後，null＝清空；先用 site.pages.get 看原始碼找 selector）；`sections` 整組取代（區塊 type 不存在會被拒；沒見過的欄位列在 `warnings`）；`theme.animation { blocksEnabled, defaultEntrance, durationSec, transition }`＝這一頁的區塊動畫（blocksEnabled:false 關閉）；`theme.intro.style`＝進站動畫（none\|curtain\|counter\|wordmark）；`theme.layout.containerWidth`（narrow\|standard\|wide\|full；不設＝跟全站，預設 wide）；`content.style` 固定內容區樣式（null＝跟隨範本）；`content.loadMode` 更多內容載入方式（`pagination` 頁碼＝預設／`infinite` 捲動載入／`loadmore` 載入更多按鈕）＋`content.pageSize`（3–60，預設 12）；`kind:"builder"` 把內容頁轉成頁面編輯器頁；`password`（null 移除）；content 頁（projects／articles）`content.detailOnly:true`＋`content.backSlug`＝只有詳細頁、沒有列表頁（`/site/<slug>` 本身回「找不到頁面」，`/site/<slug>/<作品 slug｜文章 uuid>` 照常；搭配 `hlContent.detailBase:"<slug>"` 把卡片連到這一頁底下；`backSlug` 是詳細頁「返回」要回的頁面，空＝首頁） |
+| `site.pages.update` | write | 部分更新；可帶 `parentId`（改掛到別的上層或 null 升回上層頁面）；`pageCss`＝**這一頁自己的 CSS**（所有頁面種類都可用，只在這一頁注入；選擇器掛 `[data-site-page="<slug>"]`，導覽列 `[data-site-header]`、內容區 `#site-main`、頁尾 `[data-site-footer]`；`<` 會被拿掉，null＝清空；全站共用樣式請用 `site.update { theme }`）；kind=widget 可帶 `widgetCss`（覆蓋 CSS，接在小工具 CSS 之後，null＝清空；先用 site.pages.get 看原始碼找 selector）；`sections` 整組取代（區塊 type 不存在會被拒；沒見過的欄位列在 `warnings`）；`theme.animation { blocksEnabled, defaultEntrance, durationSec, transition }`＝這一頁的區塊動畫（blocksEnabled:false 關閉）；`theme.intro.style`＝進站動畫（none\|curtain\|counter\|wordmark）；`theme.layout.containerWidth`（narrow\|standard\|wide\|full；不設＝跟全站，預設 wide）；`content.style` 固定內容區樣式（null＝跟隨範本）；`content.loadMode` 更多內容載入方式（`pagination` 頁碼＝預設／`infinite` 捲動載入／`loadmore` 載入更多按鈕）＋`content.pageSize`（3–60，預設 12）；`kind:"builder"` 把內容頁轉成頁面編輯器頁；`password`（null 移除）；content 頁（projects／articles）`content.detailOnly:true`＋`content.backSlug`＝只有詳細頁、沒有列表頁（`/site/<slug>` 本身回「找不到頁面」，`/site/<slug>/<作品 slug｜文章 uuid>` 照常；搭配 `hlContent.detailBase:"<slug>"` 把卡片連到這一頁底下；`backSlug` 是詳細頁「返回」要回的頁面，空＝首頁） |
+| `site.detail_templates.get` | read | `{ kind? }`（projects｜articles｜products）讀**詳細頁範本**：每種內容的 `site`（官網詳細頁）／`public`（公開頁）範本 `{ enabled, sections, theme }`、`publicSameAsSite`，並附 `reference`：可用的欄位插槽 `slots`、文字欄位 `fields`、套用的網址 `appliesTo` |
+| `site.detail_templates.update` | write | `{ kind, target?: site\|public, enabled?, sections?, theme?, publicSameAsSite?, starter?, dry_run? }` 像 WordPress／Elementor 的單篇範本：排一次版面，每件作品／每篇文章／每個商品自動套用。`sections` 是頁面編輯器區塊（整組取代），文字可寫 `{item.<欄位>}`（如 `{item.title}`、圖片網址填 `{item.cover}`）；**欄位插槽**＝`{ type:"richtext", html:"<p>{item:<slot>}</p>" }`，在那個位置放動態內容（作品內文、文章付費牆、商品購買區…）。`starter:true`＝套預設版面並啟用；`publicSameAsSite`（預設 true）＝公開頁也用官網範本，false 時用 `target:"public"` 另編；`enabled:false`＝回原本版面（範本保留）。插槽不適用該種內容會列在 `warnings`。存草稿，要 `site.publish` |
 | `site.pages.delete` | write | 兩階段 confirmToken；首頁不可刪 |
 | `site.pages.reorder` | write | `{ orderedIds | orderedSlugs }` |
 | `site.sections.style_set` | write | `{ id|slug, uid|index, box?, el?, replace? }`。區塊用 `uid` 指定（固定代號，`site.pages.get` 的 `sections[].uid`，也是後台「複製區塊 ID」複製到的值；順序調動不會指錯），沒有才用 `index`；`site.sections.unlock`、`site.nodes.patch` 相同。只改一個區塊的樣式：`box`＝外框四邊間距與各裝置隱藏；`el`＝元素樣式（鍵＝eyebrow／title／subtitle／text／button／image／card）。預設合併，`replace:true` 整個取代，給 null 清掉 |

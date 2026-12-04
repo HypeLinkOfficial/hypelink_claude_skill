@@ -2,6 +2,36 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.05（官網詳細頁範本、單頁 CSS）
+
+**品牌官網（site）**
+- 新工具 `site.detail_templates.get`／`site.detail_templates.update`：作品專案（projects）、專欄文章（articles）、商品（products）的詳細頁範本。用頁面編輯器區塊排版，文字寫 `{item.<欄位>}` 帶入資料，`{item:<slot>}` 插槽放動態內容；`starter:true` 套預設版面；`publicSameAsSite` 控制公開頁是否沿用官網範本（false 時用 `target:"public"` 另編）。`site.update` 也接受整組 `detailTemplates`。
+- `site.pages.update` 新增 `pageCss`：這一頁自己的 CSS（所有頁面種類），選擇器掛 `[data-site-page="<slug>"]`。
+- 說明見 `hypelink-brand-page-mcp/SKILL.md` 官網工具表與 `hypelink-brand-site-design/SKILL.md` §7.15。
+
+## 2026.12.04（電子合約 MCP，測試中）
+
+**電子合約（contract，新技能 `hypelink-contract-mcp`）**
+- 新 scope `contract:read`／`contract:write`，10 支工具：`contracts.list／get／create／update／send／remind／void／duplicate／retry_finalize／delete`。
+- 送出與作廢標「需使用者本人同意」；送出要帶 `acknowledgeExclusions: true`（使用者確認文件不屬於遺囑、票據、不動產物權等不適用類型）。
+- 簽署只能由簽署人本人在簽署頁完成，MCP 不能代簽。目前是測試分類，只開放內部帳號。
+
+## 2026.12.04（MCP 一個連線授權多個品牌）
+
+- claude.ai 連接器授權頁可勾選多個品牌（最多 20 個，只能選當下已有的品牌），並可指定預設品牌。
+- 多品牌連線：新工具 `brands.list`；每個工具多一個 `brand` 參數切換品牌；回應 `_meta.brand` 標出實際操作的品牌；確認碼綁定品牌。
+- 說明見 `hypelink-brand-page-mcp/SKILL.md`「重要前提與邊界」。
+
+## 2026.12.04（LINE 流程：Flex 卡片、API 請求節點、自動推播開關）
+
+**LINE 整合（line）**
+- `line.automations.ai_build` 可以產生與修改 Flex 訊息節點了：AI 寫卡片規格，系統依品牌 Flex 配色轉成 bubble／carousel；調整既有流程時小型 Flex 卡片會給 AI 看完整內容、可直接改文字，沒改的原樣保留。
+- `line.automations.save`／`simulate` 也接受 message 節點的 `cards` 卡片規格（自動展開成 Flex）。
+- 新節點 `http_request`（API 請求）：呼叫外部 API、解析 JSON 存變數，出口 ok／fail。
+- 觸發節點新增 `allowPush`（預設 true）：設 false 時只用免費回覆，需要推播的訊息不送出。
+- LINE 商店／預約／會員自動通知：`line.settings.update` 新增 `commerce` 段；新工具 `line.commerce.catalog`、`line.commerce.revenue`、`line.automations.stats`、`line.broadcasts.audience_presets`（共 81 支）；流程新節點 `shop`／`booking`／`points`；群發 `audienceFilter.segment` 可用 CRM 分群。
+- 圖文選單：新增 `line.rich_menus.snapshot_current`（預設選單存進歷史紀錄）與 `line.rich_menus.restore`（還原成預設）；`line.rich_menus.save` 新增 `kind:"audience"`、`line.rich_menus.publish` 新增 `asDefault`（false＝只上傳不設預設）；受眾規則 `conditions.vars` 可依互動式 AI Bot 的區域／全域變數指派選單。
+
 ## 2026.12.03（LINE 整合全面開放 MCP）
 
 **LINE 整合（line，新技能 `hypelink-line-mcp`）**

@@ -2,6 +2,40 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.06（官網特效、選單改版、18 種新區塊、動態背景 14 款）
+
+**品牌官網（site）**
+- 區塊進階樣式 `sx`：`titleFx` 新增 chars、blur-words、shuffle、gradient-flow、glitch、fuzzy、scroll-reveal、scroll-float、stroke、proximity；`hoverFx` 新增 star-border、electric、border-glow、magnet、pixels；新欄位 `texture: "noise"`、`edgeBlur`、`clickSpark`、`imgReveal`。
+- `site.update` 的 `theme.effects` 新增 `clickSpark`、`noise`；游標效果 `cursorLab.id` 新增 blob、target、glow、ribbons、splash、swarm、cursor-grid。
+- 選單：`theme.menu.burgerAnim`（11 款）＋`burgerText`／`burgerCloseText`；`mobileMenu.animation` 新增 circle、curtain-h、curtain-v、stairs、rows、diagonal、sheet、blur、flip、push；`exitAnimation` 可指定任一種動畫；`staggerStyle`、`pageMotion`；版型 `preset` 新增 magazine、bento、sheet、lobby、mega、ticket、radial；`images`、`showSocials`、`showContact`；`mobileMenu.content = { mode: "auto" | "custom", sections }` 用頁面區塊自訂展開內容（搭配新區塊 `menuLinks` 自動列出選單頁面）。
+- 區塊目錄 295 → 313 種：展示類 flyingPosters、chromaGrid、cardSwap、photoStack、morphSlider、spiralGallery、driftWall、depthCarousel；卡片與互動類 glowBento、spotlightCards、flowingLinks、popList、stepWizard、holoProfiles、lanyardBadge、folderReveal、tearCoupon；導覽 menuLinks。`reactBits` 區塊的 `textFx` 增加到 26 種，`bgFx: "library"`＋`bgLib` 可用任何動態背景。
+- 動態背景 `bg.rich.animatedVariant` 新增 14 款：antigravity、crt-warp、flux-lines、ghost-fibers、gradient-ascii、heatwave、holo-mosaic、line-spiral、magic-rings、magnet-lines、micro-slats、neon-glyphs、pattern-waves、shape-waves。
+- 多個官網範本加上標題效果、卡片 hover、動態背景與新的選單款式。
+
+## 2026.12.05（官網區塊功能分類、61 種新區塊、6 個新範本）
+
+**品牌官網（site）**
+- `site.blocks.catalog` 新增 `category` 參數，回傳的每個區塊也帶 `category`／`categoryName`。23 個功能分類：hero、heading、about、features、services、process、works、gallery、media、commerce、pricing、stats、proof、logos、people、faq、posts、event、location、cta、deco、model、basics。先依用途縮小範圍再挑版型。
+- 區塊目錄 234 → 295 種：新增 61 種（流程 Bento、巨字表單、玻璃方塊 Hero、時刻表、名額格狀圖、儀表板 Hero、小工具 Bento、樓層選取、月份時間軸、句子表單、熱點診斷、票券系列、訂閱方案選擇、釘住捲動的章節舞台等），說明與欄位以 `site.blocks.catalog { type }` 為準。
+- 範本 131 → 137 個：hl-boyu、hl-hengku、hl-lian、hl-yanxu、hl-mianyu、hl-liubei。
+- `hypelink-brand-site-design/references/blocks.md`、`templates.md` 已重新產生，改依功能分類分組。
+- 既有區塊有多處版面修正（欄數隨項目數、深色頁對比、手機版面）；資料欄位不變。`consultForm` 新增選填的 `cardStyle`、`replyNote`、`phone`、`phoneLabel` 與欄位型別 chips／checks／date／number／url；`processAccordion` 的項目新增選填 `facts`。
+
+## 2026.12.05（官網 Chatbot 小工具）
+
+**官網（homeinfo，`hypelink-brand-page-mcp`）**
+- `site.update` 的 `theme` 新增 `chatbot`：官網角落的對話視窗。自動回覆規則（關鍵字 → 回覆＋連結按鈕，不扣 SP）、AI 回覆（Pro 以上，每則扣品牌擁有者 1 SP，`ai.instructions` 不公開）、預設回覆、留言留單（進官網表單收件與 CRM，附對話紀錄）、轉 LINE 等其他管道。改完要 `site.publish`。
+
+## 2026.12.05（預約系統 MCP、預約 Webhook 事件）
+
+**預約（reservation，新技能 `hypelink-reservation-mcp`）**
+- 新 scope `reservation:read`／`reservation:write`，10 支工具：`reservation.types.list／get`、`reservation.availability`、`reservation.reservations.list／get／update_status／cancel／reschedule／create`、`reservation.waitlist.list`。
+- 取消、改期、代客預約標「需使用者本人同意」；取消另有兩階段確認，`refund` 可選 `full`／`policy`／`none`。寫入工具不支援 `dry_run`。
+- 類型、時段規則、表單欄位、收費設定只在後台編輯。
+
+**Webhook（homeinfo）**
+- 新事件 `reservation.created／confirmed／cancelled／rescheduled／completed／no_show`；payload 不含預約者個資（只有 uuid、類型／資源名稱、時間、狀態、付款狀態與金額、來源；改期另帶 previousStartAt／previousEndAt）。
+
 ## 2026.12.05（官網詳細頁範本、單頁 CSS）
 
 **品牌官網（site）**

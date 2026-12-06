@@ -4,7 +4,7 @@
 // 來源：
 //   hypelink-backend-v3/src/brandSite/generated/block-catalog.json  （e2e/export-site-templates.mjs 產生）
 //   hypelink-backend-v3/src/brandSite/generated/site-templates.json
-//   hypelink/src/components/page-editor/PagePalette.tsx              （頁面編輯器的區塊分類，用來分組）
+//   分組用 block-catalog.json 裡每個區塊的 category／categoryName（功能分類）
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,20 +16,23 @@ const OUT = path.join(HERE, "../hypelink-brand-site-design/references");
 
 const catalog = JSON.parse(fs.readFileSync(path.join(GEN, "block-catalog.json"), "utf8"));
 const templates = JSON.parse(fs.readFileSync(path.join(GEN, "site-templates.json"), "utf8"));
-const palette = fs.readFileSync(path.join(ROOT, "hypelink/src/components/page-editor/PagePalette.tsx"), "utf8");
 
 const cell = (s) => String(s ?? "").replace(/\|/g, "／").replace(/\n/g, " ");
 const today = new Date().toISOString().slice(0, 10);
 
 /* ── 區塊 ── */
+// 分組用區塊目錄裡的功能分類（category／categoryName，和編輯器面板同一份：hypelink/src/components/lead-page/block-categories.ts）
 const groups = [];
-for (const m of palette.matchAll(/\{ key: "([^"]+)", label: "([^"]+)", tab: "[^"]+"[^}]*?types: \[([^\]]*)\]/g)) {
-  groups.push({ key: m[1], label: m[2].replace(/\s*✦\s*$/, ""), types: [...m[3].matchAll(/"([^"]+)"/g)].map((x) => x[1]) });
+for (const b of catalog.blocks) {
+  if (!b.category) continue;
+  let g = groups.find((x) => x.key === b.category);
+  if (!g) groups.push((g = { key: b.category, label: `${b.categoryName ?? b.category}（category: ${b.category}）`, types: [] }));
+  g.types.push(b.type);
 }
 const byType = new Map(catalog.blocks.map((b) => [b.type, b]));
 const seen = new Set();
 let md = `# 官網區塊目錄（${catalog.blocks.length} 種）\n\n`;
-md += `> 自動產生於 ${today}（\`tools/gen-site-reference.mjs\`），依頁面編輯器的分類分組。\n`;
+md += `> 自動產生於 ${today}（\`tools/gen-site-reference.mjs\`），依功能分類分組（\`site.blocks.catalog { category }\` 可以只列某一類）。\n`;
 md += `> 欄位與空白預設值以 \`site.blocks.catalog { q }\` 的 \`blank\` 為準；這裡只列「長什麼樣、放幾項」幫你選。\n`;
 md += `> 建議項數＝版面好看的筆數；標籤字數＝項目標題建議上限（中日韓字算 1）。\n\n`;
 for (const g of groups) {

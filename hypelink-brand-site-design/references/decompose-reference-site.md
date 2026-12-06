@@ -84,8 +84,9 @@
 | 大標後半灰、關鍵詞一個顏色 | `sx.titleTone: "muted-tail"`（標題寫 `A \| B`）／`"accent-word"`（`*詞*`） |
 | 等寬字眉標 `● REC`、`( 01 )`、`■`、`/` | `sx.eyebrowStyle: dot|bracket|square|slash|mono` |
 | 文字＋↗＋底線的按鈕；方角按鈕；細框按鈕 | `sx.btnStyle: underline|square|outline` |
-| 標題逐行上滑／逐詞淡入／模糊轉清晰／亂碼解碼／打字／掃光 | `sx.titleFx` |
-| 卡片滑過抬起／放大／掃光／3D 傾斜／聚光／發光邊／其餘變暗 | `sx.hoverFx` |
+| 標題逐行上滑／逐詞淡入／模糊轉清晰／亂碼解碼／打字／掃光／逐字升起／洗牌翻字／漸層流動／故障／毛邊／捲動顯影／捲動浮起／描邊填色／游標靠近放大 | `sx.titleFx` |
+| 卡片滑過抬起／放大／掃光／3D 傾斜／聚光／發光邊／其餘變暗／邊框流光／電流邊框／邊框光暈／磁吸／像素閃過 | `sx.hoverFx` |
+| 圖片進場網點／馬賽克揭露、點擊火花、邊緣漸進模糊、動態雜訊 | `sx.imgReveal`／`sx.clickSpark`／`sx.edgeBlur`／`sx.texture:"noise"`；整站 `theme.effects.clickSpark`／`theme.effects.noise` |
 | 卡片圓角 0 或 20、1px 淡邊框、無陰影、gap 0–8 | `sx { cardRadius, cardBorder, cardBorderColor, cardShadow, gap }` |
 | 滑過作品時游標變成「VIEW」膠囊 | `effects.cursor:"follow"`＋`sx.cursorLabel` |
 | 頂欄捲動後縮成置中膠囊 | `menu.shrinkOnScroll:true` |

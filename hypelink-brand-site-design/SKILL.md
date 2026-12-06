@@ -154,8 +154,8 @@ description: 設計並製作 HypeLink「品牌官網」（/@id/site）的方法�
 - **標題裝飾**：`headingDeco: leaf`（h2 兩側葉飾）／`squiggle`（下方波浪線）／`line`（下方短線）／`sparkle`（兩側星芒），顏色＝醒目色；自訂兩側圖用 `headingDecoUrl`（https 的 SVG／PNG）。
 - **手工紙質感**：`texture: "paper"`（multiply，搭淺色底；`textureOpacity` 0.2–0.35）。
 - **上下兩色底**：`splitColor`＋`splitAt`（10–90%）＋`splitFrom: top|bottom`——例：上半紙紋、下半粉色，中間壓一張大圖輪播。
-- **文字（2026-10-29）**：`eyebrowStyle`（眉標符號＋等寬字）、`titleTone: muted-tail|accent-word`（雙色標題）、`titleFx: rise|words|blur|scramble|typewriter|shiny`（標題進場，減少動態時直接顯示）、`displayFont`（本段標題字體）、`cursorLabel`（滑過本段時跟隨游標的字，需 `effects.cursor:"follow"`）。
-- **卡片與互動**：`hoverFx: lift|zoom|glare|tilt|spotlight|glow-border|dim-others`（區塊內卡片／圖片連結）、`btnStyle`、`cardShadow`／`cardRadius`／`cardBorder`＋`cardBorderColor`、`gap`（欄間距）、`padY`（上下內距一次設）。
+- **文字（2026-10-29）**：`eyebrowStyle`（眉標符號＋等寬字）、`titleTone: muted-tail|accent-word`（雙色標題）、`titleFx: rise|words|blur|scramble|typewriter|shiny|chars|blur-words|shuffle|gradient-flow|glitch|fuzzy|scroll-reveal|scroll-float|stroke|proximity`（標題效果；後十種是 2026-12-06 加的 React Bits 系列：逐字升起／逐詞模糊／洗牌翻字／漸層流動／故障／毛邊／捲動顯影／捲動浮起／描邊填色／游標靠近放大；減少動態／暫停動態／AAA 時直接顯示）、`displayFont`（本段標題字體）、`cursorLabel`（滑過本段時跟隨游標的字，需 `effects.cursor:"follow"`）。
+- **卡片與互動**：`hoverFx: lift|zoom|glare|tilt|spotlight|glow-border|dim-others|star-border|electric|border-glow|magnet|pixels`（區塊內卡片／圖片連結；後五種＝邊框流光／電流邊框／邊框光暈跟隨游標／磁吸／像素閃過）、`imgReveal: halftone|pixel`（圖片進場的網點／馬賽克揭露）、`clickSpark: true`（區塊內點擊火花）、`edgeBlur: top|bottom|y`（邊緣漸進模糊）、`texture: "noise"`（會跳動的底片雜訊）、`btnStyle`、`cardShadow`／`cardRadius`／`cardBorder`＋`cardBorderColor`、`gap`（欄間距）、`padY`（上下內距一次設）。
 - 真的不夠再用 `customCss`（只作用在該區塊，`&` 代表區塊本身）。
 - 列舉值以 `site.blocks.catalog` 的 `enums.page["section.sx.*"]` 為準（`section.sx.edgeTop`／`imgShape`／`headingDeco`／`texture`）。
 原則：`sx` 是微調，不是重做版面；同一頁的圓角、陰影、質感要一致。
@@ -175,6 +175,7 @@ description: 設計並製作 HypeLink「品牌官網」（/@id/site）的方法�
 
 ## 7.8 工作室感的互動細節（bkhole／beardbt 那種）
 - **全螢幕覆蓋選單**：`menu { alwaysMobile:true, burgerStyle:"lines" }`＋`mobileMenu { preset:"stage", footerNote:"hello@…", footerNoteRight:"© 2026 …" }`——桌機也只留兩線漢堡，打開白幕落下、巨大置中連結＋右上編號、滑過翻字。
+- **選單再多一點個性（2026-12-06）**：漢堡鈕切換動畫 `menu.burgerAnim`（工作室／作品集配 `spin`、`collapse`、`text`；事務所、電商用安靜的 `three`、`cross`；`arrow` 適合抽屜式選單）。版型挑法——作品集、攝影：`magazine`（每頁配一張代表圖 `images`）；頁面多、想讓人一眼看完：`bento` 或 `mega`；以手機訪客為主：`sheet`（＋`pageMotion:"scale"`）；極簡品牌：`lobby`（`showContact`、`showSocials` 補上資訊列）；活動、快閃、票券感：`ticket`；頁面 5–8 個而且想要記憶點：`radial`。開啟動畫與版型的搭配：`circle`（從漢堡鈕擴散）配 lobby／radial，`diagonal`／`curtain-v` 配 magazine／mega，`sheet` 配 sheet，`flip` 配 ticket，`stairs`／`rows` 只在全螢幕版型有效；項目進場 `staggerStyle` 大字用 `mask` 或 `chars`、卡片用 `rise`。一個站只選一組，別每種都開。想要完全自己排（導覽旁邊放形象圖、營業時間、預約按鈕）就用 `mobileMenu.content { mode:"custom", sections }`，以 `menuLinks` 區塊為主再加兩三個區塊；選單要快，內容不要超過一屏半。
 - **桌機連結**：`menu { linkHover:"roll", linkNumbers:true }`（文字上下翻＋右上 01／02）。
 - **跟隨游標**：`effects { cursor:"follow", followLabel:"View" }`；觸控裝置自動不顯示。只配作品型網站，電商／事務所別用。
 - **底部漸進模糊**：`effects { bottomBlur:true }`，長頁捲動時內容沉進霧裡；到頁底自動淡出。

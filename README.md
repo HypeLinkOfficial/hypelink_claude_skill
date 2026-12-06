@@ -13,6 +13,7 @@
 | **品牌頁**（`hypelink-brand-page-mcp/`） | 「把我的 IG 和官網加到品牌頁」「新增一個『關於我們』分頁，放一段公司簡介」「幫我把 bio 改得更專業」「把品牌頁換成深色主題」「我的品牌頁有什麼要處理？」「這週成效如何？」「有人留言就推到我的 Slack」（Webhook 為 Max 方案） |
 | **活動**（`hypelink-event-mcp/`） | 「幫我建一場 6/20 的講座並開放報名」「加早鳥 / 一般兩種票」「報名表加一個公司名稱必填」「匯出報名名單、看報到統計」「對報名者寄一封提醒信」「開一檔徵稿並批次匯入分組」 |
 | **變現與成長**（`hypelink-commerce-mcp/`） | 「上架一個新商品 / 補庫存 / 把訂單標成已出貨並填單號」「幫我開一門課，加章節與單元」「看名單神器投廣頁的名單，把成交的標成 won」「做一份 5 題的滿意度問卷，看每題的統計」「新增一位聯盟 KOL 並寄邀請、給專屬折扣碼」「查這個月待出金的夥伴」 |
+| **預約**（`hypelink-reservation-mcp/`） | 「今天有哪些預約？誰還在待審核？」「王小姐想改到週五下午，幫她找時段並改好」「剛才那位沒來，標成未到」「電話來的客人幫他訂下週二 10 點」「老師請假，明天的預約全部取消並退款」（類型與時段規則在後台設定） |
 | **電子報**（`hypelink-newsletter-mcp/`） | 「幫我寫下週的電子報草稿，放最新三篇文章」「把這份名單匯入訂閱者」「上個月哪一封開信率最高？」「把電子報公開頁打開，只讓付費會員看」（寄出與排程在後台） |
 | **LINE 整合**（`hypelink-line-mcp/`） | 「今天 LINE 有哪些還沒回的訊息？」「幫我想三種回法，順便推薦相關商品」「發推播給 VIP 好友，先告訴我會用掉幾則」「圖文選單第 5 格改連商城並發佈」「有人傳『報名』就回活動連結」「打開 AI 自動監控，有客訴就寄信給我」（送訊息與 AI 功能會先問你；channel 密鑰在後台填） |
 | **電子合約**（`hypelink-contract-mcp/`，測試中） | 「起草一份合作合約，甲方公司大小章、乙方個人，依序簽」「誰還沒簽？幫我提醒」「這份作廢後改好重寄」「給我簽署完成的 PDF」（簽署由簽署人本人完成） |
@@ -80,7 +81,7 @@ Claude 就會幫你套上去（頭像、品牌 Logo、社群分享圖、活動�
    依官方文件把 MCP 設定加進你的 Claude（會用到上一步的 Token）。
    👉 <https://hypelink.app/docs/ai/mcp>
 3. **裝上這些 Skill**
-   把 `hypelink-brand-page-mcp/`、`hypelink-event-mcp/`、`hypelink-commerce-mcp/`、`hypelink-rich-brand-page/`、`hypelink-deck-craft/`、`hypelink-brand-site-design/`、`hypelink-space-mcp/`、`hypelink-crm-mcp/`、`hypelink-deal-mcp/`、`hypelink-teams-mcp/`、`hypelink-content-mcp/` 這些資料夾放到 Claude 會讀取 skill 的位置：
+   把 `hypelink-brand-page-mcp/`、`hypelink-event-mcp/`、`hypelink-commerce-mcp/`、`hypelink-reservation-mcp/`、`hypelink-rich-brand-page/`、`hypelink-deck-craft/`、`hypelink-brand-site-design/`、`hypelink-space-mcp/`、`hypelink-crm-mcp/`、`hypelink-deal-mcp/`、`hypelink-teams-mcp/`、`hypelink-content-mcp/` 這些資料夾放到 Claude 會讀取 skill 的位置：
    - 個人全域：`~/.claude/skills/`
    - 或你專案的：`.claude/skills/`
 
@@ -89,6 +90,7 @@ Claude 就會幫你套上去（頭像、品牌 Logo、社群分享圖、活動�
    ln -s "$(pwd)/hypelink-brand-page-mcp"  ~/.claude/skills/hypelink-brand-page-mcp
    ln -s "$(pwd)/hypelink-event-mcp"       ~/.claude/skills/hypelink-event-mcp
    ln -s "$(pwd)/hypelink-commerce-mcp"    ~/.claude/skills/hypelink-commerce-mcp
+   ln -s "$(pwd)/hypelink-reservation-mcp" ~/.claude/skills/hypelink-reservation-mcp
    ln -s "$(pwd)/hypelink-rich-brand-page" ~/.claude/skills/hypelink-rich-brand-page
    ln -s "$(pwd)/hypelink-brand-site-design" ~/.claude/skills/hypelink-brand-site-design
    ln -s "$(pwd)/hypelink-space-mcp"       ~/.claude/skills/hypelink-space-mcp

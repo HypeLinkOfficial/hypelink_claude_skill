@@ -16,7 +16,7 @@
 | 8 | **角落資訊** | 活時鐘、城市、營業狀態點、剩餘名額、版權壓四角或直排貼邊 | `menu.clock { timezone, city }`、`menu.status { text, dot }`、`cornerInfoHero.corners`、`motion.progressRail` |
 | 9 | **固定元素取代頁尾** | 浮動膠囊、底部漢堡、側欄、Dock | `menu.layout: dock|side`、`menu.burgerPos: "bottom"`、`menu.shrinkOnScroll`、`footer.layout: "minimal"` |
 | 10 | **底線式按鈕** | 文字＋↗＋1px 底線 | `sx.btnStyle: "underline"`（整個區塊的按鈕一起換） |
-| 11 | **互動** | 連結逐字翻字、hover 浮圖／放大／壓暗＋中央鈕、拉霸數字、跑馬燈 | `menu.linkHover: "flip"`、`sx.hoverFx: lift|zoom|glare|tilt|spotlight|glow-border|dim-others`、`ledgerRows.hoverImage`、`marquee`／`iconPillMarquee` |
+| 11 | **互動** | 連結逐字翻字、hover 浮圖／放大／壓暗＋中央鈕、拉霸數字、跑馬燈 | `menu.linkHover: "flip"`、`sx.hoverFx: lift|zoom|glare|tilt|spotlight|glow-border|dim-others|star-border|electric|border-glow|magnet|pixels`、`ledgerRows.hoverImage`、`marquee`／`iconPillMarquee` |
 | 12 | **游標** | 九成站預設游標；差異化靠跟隨標籤 VIEW／DRAG／YOU | `effects.cursor: "follow"` ＋ `sx.cursorLabel`（每區塊換字）；cursor-lab 效果一個站最多一種 |
 
 ## 2. 四張對照表
@@ -81,10 +81,10 @@
 
 ## 4. 動態與游標
 
-- **文字**：`sx.titleFx` 六種；`sx.titleTone` 雙色。
+- **文字**：`sx.titleFx` 十六種（含逐字升起 chars、洗牌 shuffle、故障 glitch、毛邊 fuzzy、捲動顯影 scroll-reveal、捲動浮起 scroll-float、描邊填色 stroke…）；`sx.titleTone` 雙色。
 - **跑馬燈**：`marquee`（文字／logo／display）、`iconPillMarquee`（兩列反向圖示膠囊）、`giantWordmarkHero.variant:"marquee"`。
 - **捲動驅動**：`sx.scrollFx: parallax|zoom|fade|tilt|recede`、`pinnedCaseScreens`、`folderTabCards`（黏頂堆疊）、`fragmentStream`、`motion.progressRail`。
-- **hover**：`sx.hoverFx` 七種；`ledgerRows.hoverImage`；`catalogueList`。
+- **hover**：`sx.hoverFx` 十二種（含邊框流光 star-border、電流邊框 electric、邊框光暈 border-glow、磁吸 magnet、像素閃過 pixels）；`ledgerRows.hoverImage`；`catalogueList`。
 - **數字**：`countFigures`／`statPills`（拉霸滾動）。
 - **背景**：區塊 `bg.rich`（61 種動態背景，與活動頁共用）；`sx.backdrop`、`sx.texture`。
 - **游標**：全站 `effects.cursor:"follow"`＋區塊 `sx.cursorLabel`；`effects.cursorLab` 29 種特效（一站一種）。

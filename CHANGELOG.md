@@ -2,6 +2,32 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.16（CRM：備註修改／刪除、個人小硬碟、欄位寫入、欄位排序與篩選）
+
+**CRM（crm，`hypelink-crm-mcp`）**
+- 新增 `crm.members.update_note`、`crm.members.delete_note`（`noteId` 來自 `crm.members.get` 的 `notes[].id`）。
+- 新增個人小硬碟 8 支：`crm.files.list`／`get`／`upload`／`update`／`delete`、`crm.files.folders_create`／`folders_update`／`folders_delete`。每個檔案可加備註與自訂標籤；上傳的檔案預設會員看不到。
+- `crm.members.create`／`update`／`bulk_*` 可寫入「資料」分頁的欄位：`city`、`source`、`referrerMemberUuid`、`companyMemberUuid`、`companyInfo`、`newsletterOptIn`、`avatarUrl`、`photos`、`relationContacts`、`purchasedProducts`、參考連結，以及 `customFields` 裡的銷售檔案、投保資料與自訂欄位。
+- `crm.members.list` 新增 `sortBy`／`sortDir`／`colFilters`，任何欄位（含 `cf:<自訂欄位 key>`）都能排序與篩選。
+- **回傳格式改變**：`crm.fields.list` 由陣列改為 `{ fields, presetKeys }`；`presetKeys` 是系統內建的銷售檔案／投保資料 key。
+- **驗證變嚴格**：客戶相關工具遇到不認得的欄位會回 `VALIDATION_FAILED`（以前會被忽略、看起來像成功）；`customFields` 的 key 必須是已定義的欄位、`presetKeys`，或該客戶身上已有的 key。
+
+## 2026.12.16（CRM：客戶的 HypeLink 紀錄）
+
+**CRM（crm，`hypelink-crm-mcp`）**
+- 新增唯讀工具 `crm.members.hypelink_activity`：一次讀取某位客戶的問卷作答、購買、看過的文章、活動、課程、預約、電子報與互動。
+
+## 2026.12.16（連線指引：mcp.guide）
+
+- 新增唯讀工具 `mcp.guide`：不帶參數回傳文件網址與官方 skill 清單，帶 `skill` 讀取該 skill 的 SKILL.md（分頁，`nextOffset`）。已安裝本 repo 的 skill 就不需要再讀。
+- 連線時的伺服器說明會附上 https://hypelink.app/docs/ai/mcp ，並建議先載入對應的 skill。
+
+## 2026.12.16（CRM：PDF 密碼移除、小硬碟總容量）
+
+**CRM（crm，`hypelink-crm-mcp`）**
+- 新增 `crm.files.remove_pdf_password`；`crm.files.upload` 新增 `pdfPassword`。有密碼但沒帶密碼的 PDF 照原檔存，回傳 `pdfLocked: true`。
+- `crm.files.list` 多回傳 `storage`（品牌小硬碟總用量與上限）。容量改為整個品牌合計：Free 50MB、Creator 1GB、Pro 5GB、Max 10GB、Enterprise 30GB；不再有每位客戶的上限。用 SP 擴充只能在後台操作。
+
 ## 2026.12.06（官網特效、選單改版、18 種新區塊、動態背景 14 款）
 
 **品牌官網（site）**

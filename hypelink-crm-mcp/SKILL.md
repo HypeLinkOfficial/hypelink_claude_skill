@@ -1,11 +1,11 @@
 ---
 name: hypelink-crm-mcp
-description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › CRM）與會員經營——客戶主檔與跟進（備註、互動、銷售階段、關心程度、下次跟進）、標籤庫、CRM 分類、自訂欄位、分群（segments）、儀表板與行事曆、把名單神器的名單轉成客戶，以及會員等級與權益（crm.tiers.*）、品牌點數（設定／規則／流水／發點／點數碼 crm.points.*）、優惠券查詢、加入方式設定。當使用者要用 Claude 經 /mcp 查客戶、記錄拜訪、推進銷售階段、整理標籤與分群時使用。會扣 SP 的 AI 功能、群發送出、檔案上傳仍在 dashboard。
+description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › CRM）與會員經營——客戶主檔與跟進（備註、互動、銷售階段、關心程度、下次跟進）、標籤庫、CRM 分類、自訂欄位、分群（segments）、儀表板與行事曆、把名單神器的名單轉成客戶，以及會員等級與權益（crm.tiers.*）、品牌點數（設定／規則／流水／發點／點數碼 crm.points.*）、優惠券查詢、加入方式設定。當使用者要用 Claude 經 /mcp 查客戶、記錄拜訪、推進銷售階段、整理標籤與分群時使用。也能管理客戶的個人小硬碟（檔案上傳、備註、標籤、資料夾 crm.files.*）。會扣 SP 的 AI 功能與群發送出仍在 dashboard。
 ---
 
 # Skill：HypeLink CRM MCP 操作
 
-> 版本 2026.12.03 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
+> 版本 2026.12.16 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
 
 透過 **HypeLink MCP server** 經營一個品牌的 **CRM**（dashboard：商業工具 › CRM），scope `crm:read` / `crm:write`。
 
@@ -27,7 +27,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 
 - token 綁定單一品牌，呼叫工具**不需**帶 hypeId。
 - Server：`POST https://api.hypelink.app/mcp`，`Authorization: Bearer hl_pat_<token>`。
-- **不開放**（請引導到 dashboard）：CRM AI 助理、身份調查、名片 OCR、個人化群發生成與送出、生日禮物建議（皆扣 SP）；檔案上傳與客戶附件；CSV 匯入；提醒設定。
+- **不開放**（請引導到 dashboard）：CRM AI 助理、身份調查、名片 OCR、個人化群發生成與送出、生日禮物建議（皆扣 SP）；CSV 匯入；提醒設定。
 - 客戶資料屬個資：只在使用者明確要求時輸出 email／電話，摘要時以姓名與階段為主。
 
 ## Scope
@@ -45,11 +45,12 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 
 | Tool | Scope | 說明 |
 |---|---|---|
-| `crm.members.list` | read | 分頁列表；`q` 關鍵字、`status`、`kind`(person/company)、`careLevel`、`stage`、`category`、`tag`、`followUp`(overdue/today/due/week/scheduled/none)、`fanLevel`(normal/regular/super/ultra/none)、`fanMin`(0~100)、`tier`（等級 key 或名稱）、`sort`（含 `fan_desc` 鐵粉指數高→低）；每筆帶 `fanScore`／`fanLevel` |
+| `crm.members.list` | read | 分頁列表；`q` 關鍵字、`status`、`kind`(person/company)、`careLevel`、`stage`、`category`、`tag`、`followUp`(overdue/today/due/week/scheduled/none)、`fanLevel`(normal/regular/super/ultra/none)、`fanMin`(0~100)、`tier`（等級 key 或名稱）、`sort`（含 `fan_desc` 鐵粉指數高→低）；每筆帶 `fanScore`／`fanLevel`。欄位排序與篩選見下方「任意欄位排序與篩選」 |
 | `crm.members.get` | read | `{ memberUuid }` 完整資料：標籤、分類、自訂欄位、備註、互動紀錄、活動時間軸、購買紀錄、關係人 |
-| `crm.members.create` | write | `{ name, email?, phone?, lineId?, instagram?, kind?, description?, preferences?, birthday?, careLevel?, salesStage?, tags?, categories?, customFields?, nextFollowUpAt?, nextFollowUpReason? }` |
+| `crm.members.create` | write | `{ name, email?, phone?, lineId?, instagram?, kind?, description?, preferences?, birthday?, careLevel?, salesStage?, tags?, categories?, customFields?, nextFollowUpAt?, nextFollowUpReason?, city?, source?, referrerMemberUuid?, companyMemberUuid?, companyInfo?, newsletterOptIn?, avatarUrl?, photos?, relationContacts?, purchasedProducts?, addReferenceLinks? }`；寫入「資料」欄位見下方說明 |
 | `crm.members.update` | write | `{ memberUuid, ...同上, status?, tier? }` 部分更新；`tier`＝等級 key（`crm.tiers.get`）或名稱，等同後台「設定等級」（手動授權；付費／自動升級授權不受影響，生效等級取最高者）；`tags` / `categories` 整組取代；`salesStage: null` 清除；`customFields` 只更新給定 key |
 | `crm.members.add_note` | write | `{ memberUuid, content }` |
+| `crm.members.update_note` / `delete_note` | write | `{ memberUuid, noteId, content }` 修改、`{ memberUuid, noteId }` 刪除；`noteId` 來自 `crm.members.get` 的 `notes[].id`。刪除為兩階段確認、無法復原，先跟使用者確認是哪一則 |
 | `crm.members.add_interaction` | write | `{ memberUuid, type, note?, occurredAt? }`；type 例 call / meeting / email / line / visit / other；會更新最近互動與互動分數 |
 | `crm.members.delete` | write | 兩階段確認 |
 | `crm.members.import` | write | `{ members: [{ name?, email?, phone?, lineId?, birthday?, tier?, tags?, categories?, source?, note? }], updateExisting?, dry_run? }` **批次匯入或更新（upsert）**，一次最多 **2000 筆**，與後台「會員 › 匯入 CSV」同一套邏輯。判重 email → phone → lineId；新會員 status=active、joinSource=import；既有會員 `updateExisting:true` 才更新（只覆寫有給的欄位，`tags`／`categories` **合併**不洗掉、`note` 追加為備註、潛在客戶／審核中升為正式會員），否則略過。`tier` 可填等級 key 或名稱。回 `{ created, updated, skipped, errors, rows:[{ row, action, memberUuid?, reason? }] }`。**建議先 `dry_run:true`** 看每列動作再正式執行。匯入的 email 若有 HypeLink 帳號，該使用者登入後即為品牌會員 |
@@ -60,13 +61,40 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 **銷售階段**：`new → contacting → scheduled → visited → quoting → won / lost`。
 **關心程度**：`low / medium / high`。列表回傳另含系統算的 `intentTier`（visitor / engaged / lead / high_intent / priority_lead）與 `lifecycleStage`，這兩個是唯讀。
 
+### 寫入「資料」分頁的欄位
+
+1. 先 `crm.fields.list`：`fields` 是品牌自訂欄位（key、型別、選項），`presetKeys` 是系統內建的銷售檔案（方案、痛點…）與投保資料 key。
+2. 用 `crm.members.update { memberUuid, customFields: { "方案": "Pro 年繳", "budget": 50000 } }` 寫入；只動有給的 key，`null` 清除。
+3. key 或值不合規會整筆擋下並說明原因，不會靜默略過。沒有的欄位先用 `crm.fields.create` 建立。
+4. `companyInfo` 是合併更新；`photos`、`relationContacts`、`purchasedProducts`、`tags`、`categories` 是整組取代，先 `get` 讀現值。
+
+### 任意欄位排序與篩選
+
+`crm.members.list { sortBy:'totalSpending', sortDir:'desc', colFilters:[{ key:'city', op:'contains', value:'台北' }] }`
+
+- key：name、contact、email、phone、lineId、instagram、city、company、kind、birthday、description、preferences、member、status、stage、care、tags、lastTouch、followUp、followUpReason、source、newsletter、fan、points、brandPoints、totalSpending、interactionScore、level、joinedAt，或 `cf:<自訂欄位 key>`。`tier`、`funnel` 只能排序（篩等級用 `tier` 參數）。
+- op：`contains`、`eq`、`gte`、`lte`、`in`（value 為陣列，`"none"`＝未填）、`empty`、`not_empty`。多個條件同時成立；最多 20 個。
+- 空值一律排最後。
+
+### 個人小硬碟（`crm.files.*`）
+
+| Tool | Scope | 說明 |
+|---|---|---|
+| `crm.files.list` | read | `{ memberUuid, tag?, q? }` 檔案（備註、標籤、資料夾、會員是否可見、`pdfLocked`）與資料夾清單；`storage` 是品牌總容量（所有客戶合計） |
+| `crm.files.get` | read | `{ fileUuid }` 單一檔案與短效下載連結；文字檔附內容 |
+| `crm.files.upload` | write | `{ memberUuid, url 或 data(base64) 或 text, fileName?, pdfPassword?, notes?, tags?, folderUuid?, visibleToMember? }` 三種來源擇一（`data` 必填 fileName）：網址 25MB、base64 2MB、文字 1MB。**預設會員看不到** |
+| `crm.files.update` | write | `{ fileUuid, fileName?, notes?, tags?, folderUuid?, visibleToMember? }`；`tags` 整組取代。設 `visibleToMember:true` 前先跟使用者確認 |
+| `crm.files.remove_pdf_password` | write | `{ fileUuid, pdfPassword }` 把有開啟密碼的 PDF 換成沒有密碼的版本；密碼錯誤時檔案不變。上傳時也可直接帶 `pdfPassword`。**密碼只能由使用者提供，不要猜**；平台不儲存密碼 |
+| `crm.files.delete` | write | 兩階段確認，無法復原 |
+| `crm.files.folders_create` / `folders_update` / `folders_delete` | write | 資料夾新增／改名／刪除（刪除兩階段確認，裡面的檔案與子資料夾移到上一層） |
+
 ## 二、標籤庫、分類、自訂欄位
 
 | Tool | Scope | 說明 |
 |---|---|---|
 | `crm.tags.list` / `create` / `update` / `delete` | read / write | 品牌標籤庫：`{ label, tagKey?, color?, category?, description? }`；客戶身上的 `tags` 用 label 或 tagKey。建立受方案配額限制 |
 | `crm.categories.list` / `create` / `update` / `delete` | read / write | CRM 分類：`{ name, color? }`；改名會同步客戶身上的值；客戶的 `categories` 用 name |
-| `crm.fields.list` / `create` / `update` | read / write | 自訂欄位定義：`{ label, key?, type?, config?, required?, description?, visibleInList?, visibleToMember?, editableByMember? }`；type：text / longtext / richtext / number / date / select / multiselect / boolean / url / email / phone；key 與 type 建立後不可改。寫值用 `crm.members.update { customFields:{ key: value } }` |
+| `crm.fields.list` / `create` / `update` | read / write | `list` 回 `{ fields, presetKeys }`。自訂欄位定義：`{ label, key?, type?, config?, required?, description?, visibleInList?, visibleToMember?, editableByMember? }`；type：text / longtext / richtext / number / date / select / multiselect / boolean / url / email / phone；key 與 type 建立後不可改。寫值用 `crm.members.update { customFields:{ key: value } }` |
 
 ## 三、分群（`crm.segments.*`）
 
@@ -134,6 +162,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 | Tool | Scope | 說明 |
 |---|---|---|
 | `crm.members.analysis` | read | `{ memberUuid }` 這位客戶參加過的活動（次數、出席）、買過的商城商品與訂單、活動後 30 天內購買率、活動帶動消費、活動到下單天數、偏好類別、近 12 個月趨勢、與品牌平均比較，以及鐵粉指數明細與洞察建議 |
+| `crm.members.hypelink_activity` | read | `{ memberUuid, category?, limit? }` 這位客戶在品牌 HypeLink 上的紀錄，新的在前：`form`（快速問卷／表單作答）、`purchase`、`view`（看過的文章與頁面）、`event`、`course`、`reservation`、`newsletter`、`interaction`。`limit` 預設 100、最多 500。`linkedAccount:false`＝客戶沒有 HypeLink 帳號，看不到瀏覽紀錄；`failed` 有值＝那幾類這次沒讀到，不要說成「沒有紀錄」。匿名問卷不列出 |
 | `crm.fan_scores.recompute` | write | `{ dry_run? }` 立即重算整個品牌的鐵粉指數快取（平常每晚自動重算；`crm.members.list` 用鐵粉指數排序／篩選時若超過 6 小時未更新也會自動重算） |
 
 ## 八、名單匣 → 客戶
@@ -209,4 +238,4 @@ MCP 與 dashboard 讀寫同一份資料，互相即時可見。
 以下留在 dashboard，MCP 刻意不開放：
 - **AI 助理**（對話式操作、條件式批次與復原、名片辨識、圖表與匯出）——那是互動式流程，需要人看著確認清單再執行
 - **名片 OCR**、**身份調查**、**個人化群發**——會扣 SP
-- **檔案上傳**、**CSV／Excel 匯入精靈**、**群發送出**
+- **CSV／Excel 匯入精靈**、**群發送出**

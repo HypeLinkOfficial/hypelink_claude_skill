@@ -1,6 +1,6 @@
 # 官網區塊目錄（313 種）
 
-> 自動產生於 2026-12-06（`tools/gen-site-reference.mjs`），依功能分類分組（`site.blocks.catalog { category }` 可以只列某一類）。
+> 自動產生於 2026-12-07（`tools/gen-site-reference.mjs`），依功能分類分組（`site.blocks.catalog { category }` 可以只列某一類）。
 > 欄位與空白預設值以 `site.blocks.catalog { q }` 的 `blank` 為準；這裡只列「長什麼樣、放幾項」幫你選。
 > 建議項數＝版面好看的筆數；標籤字數＝項目標題建議上限（中日韓字算 1）。
 

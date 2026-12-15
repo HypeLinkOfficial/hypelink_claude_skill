@@ -25,7 +25,7 @@ description: 設計並製作 HypeLink「品牌官網」（/@id/site）的方法�
 
 參考檔（需要時再讀）：
 - `references/blocks.md` — 126 種區塊：長什麼樣、建議項數、標籤字數（自動產生）
-- `references/templates.md` — 92 個範本：產業、深淺、醒目色、用途（自動產生）
+- `references/templates.md` — 207 個範本：產業、深淺、醒目色、用途（自動產生）
 - `references/decompose-reference-site.md` — 把參考網站拆成區塊與範本的流程＋完整範例
 - `references/blueprints.md` — 產業藍圖、內容頁設計與頁尾的搭配表
 - `references/design-language.md` — 40 個參考站歸納的 12 條佈局語言、眉標／按鈕／標題／材質對照表、Menu 八種模式、動態與游標原則、40 站索引

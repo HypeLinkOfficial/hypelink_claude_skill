@@ -5,7 +5,7 @@ description: 透過 HypeLink MCP server 操作品牌的電子合約（contract�
 
 # Skill：HypeLink 電子合約 MCP 操作
 
-版本 2026.12.04
+版本 2026.12.06
 
 透過 **HypeLink MCP server** 管理一個品牌的電子合約（`contract:*`）。目前是側欄「測試」分類的功能，只開放內部帳號。
 
@@ -62,6 +62,7 @@ description: 透過 HypeLink MCP server 操作品牌的電子合約（contract�
 - 1 到 20 位，Email 不可重複。公司以大章（必填）＋負責人小章（選填）簽，`name` 填代表人。
 - `signMode`：`parallel` 同時簽（預設）、`sequential` 依陣列順序，上一位簽完才寄給下一位。
 - `expireDays`：送出後幾天內要簽完（1–365，null＝不限）。
+- `signLayout`：簽署位置。省略或 `{ "placement": "block" }`＝簽名放在文件後面的簽署頁（最簡單）。`{ "placement": "fields", "fields": [...] }`＝簽名蓋在文件指定位置：每個欄位 `{ party, page, x, y, w, h }`，`party` 是 `parties` 的索引（0 起），`page` 是定稿 PDF 第幾頁（1 起），`x/y/w/h` 是頁面寬高比例（0–1、左上原點，常用 `w: 0.25, h: 0.08`）。每位簽署人至少一處，頁碼不能超過文件頁數，否則送出會被擋。不確定頁數時先 `contracts.get` 看 `documentPdfUrl` 或請使用者在後台用滑鼠放框。改了 `parties` 順序要一起調整 `party` 索引。
 
 ## 狀態
 

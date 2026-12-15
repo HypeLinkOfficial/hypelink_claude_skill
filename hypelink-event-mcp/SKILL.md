@@ -111,7 +111,7 @@ description: 透過 HypeLink MCP server 製作 / 經營活動（events）——�
 | Tool | Scope | 說明 |
 |---|---|---|
 | `events.tickets.list` | read | `{ eventUuid }`，含 soldCount |
-| `events.tickets.create` | write | `{ eventUuid, name, ... }`；`quota` 省略=不限名額、`price` 省略=免費。**同一活動內票種名稱不可重複**（不分大小寫），重複回 409 |
+| `events.tickets.create` | write | `{ eventUuid, name, ... }`；`quota` 省略=不限名額、`price` 省略=免費。`paymentMode` 是這張票的收費方式（每張票各自設定，同一場可混用）：`free`／`offline` 線下匯款（顯示品牌「金流收款 › 銀行帳號」的預設帳戶）／`fiat` 信用卡（`price` 就是刷卡金額，至少 100 元；品牌金流沒設定完成會回 400，請使用者先去設定）。線下票可帶 `bankInfoTiming`：`before` 報名前顯示帳號並填後五碼（預設）／`after` 報名完成後才在完成畫面與通知信顯示、不填後五碼。**同一活動內票種名稱不可重複**（不分大小寫），重複回 409 |
 | `events.tickets.update` | write | `{ eventUuid, uuid, ... }` |
 | `events.tickets.delete` | write | `{ eventUuid, uuid }` |
 

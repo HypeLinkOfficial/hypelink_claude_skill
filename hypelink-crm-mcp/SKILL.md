@@ -73,7 +73,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 `crm.members.list { sortBy:'totalSpending', sortDir:'desc', colFilters:[{ key:'city', op:'contains', value:'台北' }] }`
 
 - key：name、contact、email、phone、lineId、instagram、city、company、kind、birthday、description、preferences、member、status、stage、care、tags、lastTouch、followUp、followUpReason、source、newsletter、fan、points、brandPoints、totalSpending、interactionScore、level、joinedAt，或 `cf:<自訂欄位 key>`。`tier`、`funnel` 只能排序（篩等級用 `tier` 參數）。
-- op：`contains`、`eq`、`gte`、`lte`、`in`（value 為陣列，`"none"`＝未填）、`empty`、`not_empty`。多個條件同時成立；最多 20 個。
+- op：`contains`、`eq`、`gt`、`gte`、`lt`、`lte`、`in`（value 為陣列，`"none"`＝未填）、`empty`、`not_empty`。多個條件同時成立；最多 20 個。
 - 空值一律排最後。
 
 ### 個人小硬碟（`crm.files.*`）

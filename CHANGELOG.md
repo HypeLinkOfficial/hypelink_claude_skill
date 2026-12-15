@@ -2,6 +2,15 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.17（CRM：欄位篩選新增 gt／lt）
+
+- `crm.members.list` 的 `colFilters` 新增 `gt`（大於）、`lt`（小於），數字與日期欄位可用；其餘不變。
+
+## 2026.12.16（活動：匯款資訊顯示時機；刷卡最低 100 元）
+
+- `events.tickets.create`／`update` 新增 `bankInfoTiming`：`before` 報名前顯示帳號並填後五碼（預設）、`after` 報名完成後才顯示；`events.tickets.list` 會回傳目前的值。
+- 課程 `fiatPrice`、數位商品 `price` 等刷卡金額至少 100 元，低於時回 400；沒改價格的舊資料不受影響。
+
 ## 2026.12.16（CRM：備註修改／刪除、個人小硬碟、欄位寫入、欄位排序與篩選）
 
 **CRM（crm，`hypelink-crm-mcp`）**
@@ -27,6 +36,29 @@
 **CRM（crm，`hypelink-crm-mcp`）**
 - 新增 `crm.files.remove_pdf_password`；`crm.files.upload` 新增 `pdfPassword`。有密碼但沒帶密碼的 PDF 照原檔存，回傳 `pdfLocked: true`。
 - `crm.files.list` 多回傳 `storage`（品牌小硬碟總用量與上限）。容量改為整個品牌合計：Free 50MB、Creator 1GB、Pro 5GB、Max 10GB、Enterprise 30GB；不再有每位客戶的上限。用 SP 擴充只能在後台操作。
+
+## 2026.12.16（活動票券：每張票各自設定收費方式）
+
+**活動（events，`hypelink-event-mcp`）**
+- `events.tickets.create`／`events.tickets.update` 新增 `paymentMode`：`free`／`offline`（線下匯款，顯示品牌預設匯款帳號）／`fiat`（信用卡，`price` 即刷卡金額，至少 100 元）。收費方式由每張票決定，同一場活動可混用；品牌金流沒設定完成時不能選 `fiat`。
+
+## 2026.12.07（官網範本 137 → 207：品牌商店、課程教育、活動社群、餐飲空間、身心健康）
+
+**品牌官網（site）**
+- `site.templates.list` 多了 70 個範本（`hl-*`，3–5 頁、各自的照片與配色）：品牌商店 +15（陶器、花藝、眼鏡、香氛皂、寵物、童裝、露營、銀飾、文具、蜂蜜、單車、唱片行、球鞋、植物、機械鍵盤）、課程／教育 +10（語言、程式、音樂、兒童美術、企業培訓、烘焙、設計、升學家教、攝影、幼兒園）、活動／社群 +15（音樂祭、市集、馬拉松、婚禮、設計年會、黑客松、影展、登山社群、同人展、講座、慈善晚會、電競、親子營隊、劇場、產業展）、餐飲／空間 +15（拉麵、手搖飲、精釀啤酒、早午餐、火鍋、居酒屋、麵包坊、冰淇淋、蔬食、義式餐酒館、民宿、精品旅店、共同工作空間、活動場地、豪華露營）、身心／健康 +15（瑜伽、皮拉提斯、心理諮商、牙醫、中醫、物理治療、皮膚科、美甲美睫、髮廊、溫泉 SPA、冥想 App、營養諮詢、健身房、產後護理、抱石館）。
+- 工具與參數沒有變；`hypelink-brand-site-design/references/templates.md` 已重新產生。
+
+## 2026.12.06（官網小工具：Cookie 確認、飲酒警語／年齡確認）
+
+**官網（homeinfo，`hypelink-brand-page-mcp`）**
+- `site.update` 的 `theme` 新增 `cookieConsent`：Cookie 確認視窗。三種樣式（`bar` 底部橫條／`card` 角落卡片／`modal` 置中彈窗）、標題／說明／按鈕文字（留空用平台預設文案，依訪客語系）、隱私權政策連結、記住天數 `days`。`blockTracking: true` 時訪客按「接受」之前不載入 GA／GTM／Meta Pixel／TikTok Pixel／Google Ads，按「拒絕」就一直不載入；平台自己的瀏覽統計不受影響。頁面上連到 `#cookie-settings` 的連結會重新打開視窗。
+- `site.update` 的 `theme` 新增 `ageGate`：飲酒警語／年齡確認（酒類網站）。進站全螢幕遮罩＋置中卡片（官網 LOGO、標題、警語、確認／離開），`minAge`、`leaveAction: block|redirect`＋`leaveUrl`、`rememberDays`（0＝每次進站都問）、`background: blur|solid|image`＋`imageUrl`、`warningBar`（每頁最下方固定警語帶）＋`warningBarText`。和 `cookieConsent` 同時開時先年齡確認、再 Cookie 確認。
+- 兩個都預設關閉、欄位嚴格驗證（未知欄位或不合法的值回 `VALIDATION_FAILED`），改完要 `site.publish`。
+
+## 2026.12.06（電子合約：簽署位置）
+
+**電子合約（contract，`hypelink-contract-mcp`）**
+- `contracts.create`／`contracts.update` 新增 `signLayout`：`placement: "block"`（簽署頁，預設）或 `"fields"`（簽名蓋在文件指定位置，`fields[]` 用頁面比例座標，`party` 是簽署人索引）。送出時檢查每位簽署人至少一處、頁碼不超過文件。`contracts.get` 回傳 `signLayout`。
 
 ## 2026.12.06（官網特效、選單改版、18 種新區塊、動態背景 14 款）
 

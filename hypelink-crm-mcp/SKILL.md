@@ -37,6 +37,8 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 | `crm:read` | 客戶列表與詳細、標籤庫、分類、自訂欄位定義、分群與人數、儀表板、行事曆、會員等級、品牌點數設定／流水／排行、點數碼、優惠券、加入設定 |
 | `crm:write` | 建立／更新／刪除客戶、備註與互動、標籤庫／分類／欄位／分群管理、名單轉客戶、會員等級與升級規則、品牌點數設定與發點、點數碼、加入設定 |
 
+**客戶數上限（每個品牌）**：Free 100、Creator 300、Pro 9,999、Max 30,000、Enterprise 100,000。新增或匯入回「客戶數已達方案上限」時不要重試，請使用者升級方案或自行決定刪除哪些客戶；大量匯入先用 `dry_run` 看有幾筆會超過。
+
 部分寫入工具支援 `dry_run: true`（inputSchema 有才支援）；破壞性操作一律兩段 `confirmToken`（5 分鐘內帶回＋相同參數）。
 
 ---
@@ -84,7 +86,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 | `crm.files.get` | read | `{ fileUuid }` 單一檔案與短效下載連結；文字檔附內容 |
 | `crm.files.upload` | write | `{ memberUuid, url 或 data(base64) 或 text, fileName?, pdfPassword?, notes?, tags?, folderUuid?, visibleToMember? }` 三種來源擇一（`data` 必填 fileName）：網址 25MB、base64 2MB、文字 1MB。**預設會員看不到** |
 | `crm.files.update` | write | `{ fileUuid, fileName?, notes?, tags?, folderUuid?, visibleToMember? }`；`tags` 整組取代。設 `visibleToMember:true` 前先跟使用者確認 |
-| `crm.files.remove_pdf_password` | write | `{ fileUuid, pdfPassword }` 把有開啟密碼的 PDF 換成沒有密碼的版本；密碼錯誤時檔案不變。上傳時也可直接帶 `pdfPassword`。**密碼只能由使用者提供，不要猜**；平台不儲存密碼 |
+| `crm.files.remove_pdf_password` | write | `{ fileUuid, pdfPassword? }` 解除 PDF 的開啟密碼與使用限制（列印／複製／編輯）；只有使用限制時不用帶密碼。PDF 有數位簽章時簽章會失效，先向使用者確認；密碼錯誤時檔案不變。上傳時也可直接帶 `pdfPassword`。**密碼只能由使用者提供，不要猜**；平台不儲存密碼 |
 | `crm.files.delete` | write | 兩階段確認，無法復原 |
 | `crm.files.folders_create` / `folders_update` / `folders_delete` | write | 資料夾新增／改名／刪除（刪除兩階段確認，裡面的檔案與子資料夾移到上一層） |
 

@@ -2,6 +2,14 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.17（CRM：解除 PDF 使用限制）
+
+- `crm.files.remove_pdf_password` 也能解除「可以開啟、但限制列印／複製／編輯」的 PDF，`pdfPassword` 改為選填。PDF 有數位簽章時簽章會失效，執行前請向使用者確認。
+
+## 2026.12.17（CRM：客戶數量上限）
+
+- 每個品牌的客戶數依方案有上限：Free 100、Creator 300、Pro 9,999、Max 30,000、Enterprise 100,000。達到上限時 `crm.members.create`／`bulk_create`／`import`、`leads.convert_to_member`、`deal.contacts.create` 會回「客戶數已達方案上限」；`import` 仍會更新既有客戶，並匯入到額滿為止。
+
 ## 2026.12.17（CRM：欄位篩選新增 gt／lt）
 
 - `crm.members.list` 的 `colFilters` 新增 `gt`（大於）、`lt`（小於），數字與日期欄位可用；其餘不變。

@@ -2,6 +2,12 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.19（名單神器、電子合約：安全與一致性修正）
+
+- 名單神器：`lead_pages.update` 的富文字 HTML 會被清洗；導向／下載網址只收 http(s) 與 `/` 開頭。表單欄位、送出後行為、追蹤設定要**發佈後才對訪客生效**。一般名單頁 `crmSync` 預設關（先前說明寫成預設開）。單選題答案必須是選項之一。
+- 電子合約：`contracts.update` 的 `parties[]` 可帶 `uuid`；只換順序不帶 `signLayout` 時後端自動重排簽署框，對不到人回錯誤。完成後 2 分鐘內不能手動重試產檔（`contracts.get` 的 `canRetryFinalize`）；時戳重試不再重產文件，改為對原檔補時戳並重寄。擁有者指定的姓名／公司／統編，簽署人不能改。
+- 兩者的後台入口移到側欄「數位工具」；MCP 仍只開放內部帳號。
+
 ## 2026.12.19（官網導覽列：語言切換樣式、會員頁按鈕）
 
 - `site.update` 的 `theme.menu.actions` 新增 `languageStyle`（`globe` 預設／`globe_code`／`select`／`text`）與 `memberButton`（`false`＝會員不顯示「會員頁」按鈕）。

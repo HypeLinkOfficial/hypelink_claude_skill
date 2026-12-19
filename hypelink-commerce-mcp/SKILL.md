@@ -28,7 +28,7 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 - **工具清單會更新**：每次回應帶 `_meta.toolsVersion`；跟你一開始拿到的不同、或呼叫回 `Unknown tool`，代表伺服器工具已更新——請使用者重新連線（claude.ai 連接器）或重新 `tools/list`。也可呼叫 `mcp.info` 比對 `schemaHash`。
 - **錯誤一律帶 `nextStep`（建議下一步）與 `askUser`**：`askUser: true` 時（`SCOPE_REQUIRED`、`PLAN_REQUIRED`、`NEEDS_USER_CONSENT`、`CONFIRM_REQUIRED`…）先把狀況告訴使用者，不要自行重試或繞路；`details` 會指出是哪個欄位。
 - **說明開頭有「⚠️ 需使用者本人同意」的工具**（`courses.publish`、`payments.providers.apply`、`mall.orders.mark_cod`、`affiliates.payouts.mark`）涉及法律或金錢：先說明並取得使用者明確同意，不可替使用者決定。
-- **名單神器（`lead_pages.*`／`leads.*`）與 PayConnect（`payconnect.*`）目前在側欄「測試」分類，MCP 只開給內部帳號**：其他人建立的 token 在 `tools/list` 看不到、呼叫回 `Unknown tool`（`NOT_FOUND`），與 scope 無關。遇到時告訴使用者「此功能尚在測試、暫不開放 MCP」，改用 dashboard。
+- **名單神器（`lead_pages.*`／`leads.*`）與 PayConnect（`payconnect.*`）的 MCP 目前只開給內部帳號（名單神器的後台入口已移到側欄「數位工具」）**：其他人建立的 token 在 `tools/list` 看不到、呼叫回 `Unknown tool`（`NOT_FOUND`），與 scope 無關。遇到時告訴使用者「此功能尚在測試、暫不開放 MCP」，改用 dashboard。
 - **金錢敏感操作一律不開放 API**（見下方各節），請引導使用者到 dashboard 完成。
 
 ## Scope

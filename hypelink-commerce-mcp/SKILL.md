@@ -5,7 +5,7 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 
 # Skill：HypeLink 變現與成長 MCP 操作
 
-> 版本 2026.12.01 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`（重點：`courses.import`、附件私有化、錯誤回 `nextStep`／`askUser`、`SCOPE_REQUIRED`、`NEEDS_USER_CONSENT`）
+> 版本 2026.12.18 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`（重點：名單頁 `previewUrl` 預覽網址、`formSchema.newsletter` 送出加入電子報、`funnelStage`／`crmSync`／`submitAction.next`）
 
 透過 **HypeLink MCP server** 經營一個品牌的**變現與成長**功能：
 名單神器（`leads:*`）、線上商店（`mall:*`）、線上課程（`courses:*`）、聯盟行銷（`affiliates:*`）。
@@ -54,7 +54,7 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 |---|---|---|
 | `lead_pages.templates` | read | 列出 9 種模板 |
 | `lead_pages.list` | read | 列出投廣頁（含瀏覽 / 送出 / 轉換） |
-| `lead_pages.get` | read | 取單一頁完整 `sections` |
+| `lead_pages.get` | read | 取單一頁完整 `sections`；另回 `previewUrl`（免登入預覽）與 `newsletterStatus`（送出加入電子報的設定與成效） |
 | `lead_pages.create` | write | 建立投廣頁（可帶 `templateKey`） |
 | `lead_pages.update` | write | 更新；`status: "published"` 即發布。`sections` 建議先 `get` 取回、改完整組回寫 |
 | `lead_pages.delete` | write | 兩階段確認 |
@@ -64,6 +64,13 @@ description: 透過 HypeLink MCP server 經營品牌的變現與成長功能—�
 | `leads.update` | write | 改單一名單狀態 / 標籤 |
 
 - 公開頁網址：`https://hypelink.app/{hypeId}/lp/{slug}`（品牌若已綁自訂網域，會以該網域 `/lp/{slug}` 為主）
+- **預覽網址**：`lead_pages.get`／`create`／`update` 回傳 `previewUrl`（`…/lp/{slug}?preview=…`），看的是目前工作副本，草稿也能開；30 天有效、不計瀏覽、表單按送出只會顯示感謝畫面。**發布前把 previewUrl 給使用者看**，不要說「沒有預覽網址」。
+- **送出加入電子報**：`formSchema.newsletter.mode` = `off`（預設）／`checkbox`（整頁表單多一個勾選框，訪客勾了才加入；`label` 可改文字）／`auto`（送出即訂閱，表單下方自動註明）。快速問卷沒有勾選框，要加入請用 `auto`。表單要有 Email 欄位；會照電子報設定走雙重確認與歡迎序列，名單帶「電子報訂閱」標籤，訂閱者來源為 `lead_page`。設定後用 `lead_pages.get` 的 `newsletterStatus` 確認：`mode`、`subscribedLeads`（實際帶進幾人）、`doubleOptIn`、`welcomeEnabled`、`replyToSet`、`warnings`。
+- **漏斗階段**：`formSchema.funnelStage` = `awareness`（認識：冷流量，表單 3 欄內、送免費資源）／`consideration`（考慮：說明會、試用、案例，5 欄內）／`decision`（決定：諮詢、報價、預約，可到 7 欄，一定要有見證或數據）。建頁前先問使用者這頁接的是哪種訪客。
+- **名單進 CRM**：一般名單頁要 `formSchema.crmSync: true` 才會建立／更新 CRM 客戶（標籤「名單：頁名」，有階段再加「漏斗：認識／考慮／決定」）；快速問卷預設就開。
+- **送出後下一步**：`submitAction` 為 `message` 或 `download` 時可帶 `next: { label, url }`，感謝畫面多一顆按鈕（加 LINE、預約、看活動…）。網址只收 http(s)／mailto:／tel:／站內 `/@id/...`，不合規會被丟掉；LINE 網址要問使用者，不要自己編。
+- **別把模板示範數字上線**：模板裡的「120+ 服務品牌」之類是示範，發布前換成使用者提供的真實數據或刪掉，不可自己編數字。
+- **回覆信箱屬於聯絡資訊，不要自己填**：`newsletterStatus.replyToSet=false` 或 `newsletter.settings.get` 的 `warnings` 提到回覆信箱時，請使用者到後台「電子報 › 設定」填（有「使用我的帳號 Email」按鈕），或請使用者告訴你信箱後再用 `newsletter.settings.update`。
 - 每個 section 可另帶：`entrance`（進場動畫 `none / fade-up / fade / slide-left / slide-right / zoom / blur`，未設＝該區塊類型預設）、`minHeight`（`"auto"`／`"100vh"`／px 數字，預設 600）、`bg`。
 - `theme.animation`：`{ blocksEnabled?, durationSec?(0–10，預設 0.7), defaultEntrance?, transition?: none/stack/fade/horizontal }`（`transition` 為區塊之間的滾動切換）；`theme.layout.sectionMinHeight` 為全頁預設高度。
 - `seo` 除 title／description／OG 外可帶 GEO 欄位：`geoSummary`、`geoKeyPoints[]`、`geoFaq[{q,a}]`、`geoEntities`（輸出成 JSON-LD 供 AI 搜尋引擎引用）。

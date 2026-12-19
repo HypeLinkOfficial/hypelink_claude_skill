@@ -5,7 +5,7 @@ description: 透過 HypeLink MCP server 經營品牌的 LINE 官方帳號（line
 
 # Skill：HypeLink LINE 整合 MCP 操作
 
-版本 2026.12.04
+版本 2026.12.19
 
 透過 **HypeLink MCP server** 幫品牌經營 **LINE 官方帳號**（`line:*`，81 支工具），對應後台「數位工具 › LINE 整合」的所有分頁。
 
@@ -49,7 +49,7 @@ description: 透過 HypeLink MCP server 經營品牌的 LINE 官方帳號（line
 - 卡片連結都帶 `utm_source=line_oa`，結帳後計入 LINE 營收。
 
 ### 分眾推播
-0. AI 建議受眾：`line.broadcasts.audience_presets { keyword? }` → 把選定的 `filter` 放進 `audienceFilter.segment`（`audienceType:"filter"`），送出時才解析名單。
+0. AI 建議受眾：`line.broadcasts.audience_presets { keyword? }` → 把選定的 `filter` 放進 `audienceFilter.segment`（`audienceType:"filter"`），送出時才解析名單。也可以自己寫 CRM 條件放進 `audienceFilter.segment`，例如 `{op:"and",children:[{type:"member_field",field:"total_spending",op:">=",value:3000}]}`（欄位與比較方式見 `hypelink-crm-mcp` 的分群條件表）。
 1. `line.broadcasts.preview_cost { audienceType, audienceFilter, messageCount }`。
 2. `line.broadcasts.create { title, messages, audienceType, audienceFilter, scheduledAt? }`（建立草稿不會送出；有 `scheduledAt` 會到時自動送）。
 3. 使用者同意後 `line.broadcasts.send { broadcastUuid }`。

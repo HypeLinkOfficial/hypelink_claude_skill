@@ -5,7 +5,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 
 # Skill：HypeLink CRM MCP 操作
 
-> 版本 2026.12.16 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
+> 版本 2026.12.19 · 這版改了什麼見 repo 根目錄 `CHANGELOG.md`
 
 透過 **HypeLink MCP server** 經營一個品牌的 **CRM**（dashboard：商業工具 › CRM），scope `crm:read` / `crm:write`。
 
@@ -118,6 +118,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 | `{ type:'category', categories:['老客戶'] }` | CRM 分類 |
 | `{ type:'fan_score', op:'>=', value:60 }` | 鐵粉指數 0~100（尚未計算的客戶不符合；條件用到鐵粉指數時會先自動補算過期分數） |
 | `{ type:'fan_level', levels:['super','ultra'] }` | 粉絲等級：normal（普通）／regular（常客）／super（鐵粉）／ultra（超級鐵粉） |
+| `{ type:'member_field', field:'total_spending', op:'>=', value:3000 }` | 欄位比較：`field`＝`total_spending`／`interaction_score`／`intent_score`／`fan_score`／`custom:<自訂欄位 key>`；`op`＝`=` `!=` `>` `>=` `<` `<=` `contains`（`contains` 只能用在自訂欄位）。自訂欄位比大小只比內容是數字的值；`!=` 包含沒填的客戶；這裡尚未計算的鐵粉指數以 0 計 |
 | `{ type:'days_since_last_purchase', op:'>=', days:180, includeNeverPurchased? }` | **沉睡喚醒**：多久沒再買 |
 | `{ type:'days_since_last_interaction', op:'>=', days:90, includeNeverInteracted? }` | 多久沒互動 |
 | `{ type:'purchase_item_like', keyword:'窗簾', withinDays? }` | 買過什麼（品名模糊比對） |
@@ -179,7 +180,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 
 | Tool | Scope | 說明 |
 |---|---|---|
-| `crm.tiers.get` | read | `tiers`（由低到高：`key`／`name`／`rank`／`threshold`／`perks`／`color`／`imageUrl`／`description`／`welcomeCouponUuid`／`freeConsultations`／`newsletterSubscribersJoin`）、`rules`（`metric: off\|points\|spend`、`downgrade`、`notifyOnUpgrade`）、`memberCounts` |
+| `crm.tiers.get` | read | `tiers`（由低到高：`key`／`name`／`rank`／`threshold`／`perks`／`color`／`imageUrl`／`description`）、`rules`（`metric: off\|points\|spend`、`downgrade`、`notifyOnUpgrade`）、`memberCounts` |
 | `crm.tiers.update` | write | `{ tiers?, rules?, allowRemove?, dry_run? }`。`tiers`＝**完整清單、由低到高**（最多 10）：既有等級帶 `key`，沒給的欄位沿用現值（`null`＝清除）；沒帶 key 但名稱與既有等級相同會自動對回該等級；新等級不帶 key。第一級門檻固定 0、之後須遞增、名稱不可重複、`perks` 最多 8 條各 ≤ 60 字。**沒列到的既有等級會被刪除**（會員與授權改歸較低等級）——必須帶 `allowRemove:true`，請先 `dry_run` 看 `removed` 並向使用者確認。只改規則可只帶 `rules`。儲存後背景重算全部會員等級 |
 | `crm.tiers.recompute` | write | 依目前規則立即重算全部會員等級，回 `{ evaluated, changed }` |
 
@@ -202,7 +203,7 @@ description: 透過 HypeLink MCP server 經營品牌的 CRM（商業工具 › C
 
 | Tool | Scope | 說明 |
 |---|---|---|
-| `crm.coupons.list` | read | 品牌優惠券與領取／使用統計；`uuid` 用在 `crm.tiers.update` 的 `welcomeCouponUuid`、點數規則的 `couponUuid`。建立／修改優惠券目前在 dashboard |
+| `crm.coupons.list` | read | 品牌優惠券與領取／使用統計；`uuid` 用在點數規則的 `couponUuid`。建立／修改優惠券目前在 dashboard |
 | `crm.join_settings.get` | read | 加入方式設定：`fields`、`customQuestions`、`requireApproval`、`consentRequired`／`consentText`、`welcome`、`templates`（歡迎信／生日信…）、`memberProfile`、`joinPayment`（唯讀）。從未設定過回 `null` |
 | `crm.join_settings.update` | write | 部分更新：`welcome`／`memberProfile` 只改給的欄位；`fields` 依 `key`、`templates` 依 `id` 合併；`customQuestions` 整組取代。付費加入（`joinPayment`）留在 dashboard |
 

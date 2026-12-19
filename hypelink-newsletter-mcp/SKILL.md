@@ -42,7 +42,7 @@ description: 透過 HypeLink MCP server 準備與分析品牌的電子報（news
 | `newsletter.subscribers.import` | write | 匯入（≤5000）；已退訂的不會被重新訂閱 |
 | `newsletter.subscribers.update` | write | 姓名、標籤、狀態（`subscribed`／`unsubscribed`） |
 | `newsletter.subscribers.delete` | write | 兩階段確認；只想停寄請改設 `unsubscribed` |
-| `newsletter.settings.get` / `.update` | read / write | 寄件者、回覆信箱、簽名檔、雙重確認、歡迎序列、公開頁 |
+| `newsletter.settings.get` / `.update` | read / write | 寄件者、回覆信箱、簽名檔、雙重確認、歡迎序列、公開頁。`get` 另回 `warnings`（例如回覆信箱沒填）；回覆信箱是聯絡資訊，先問使用者要用哪個信箱，不要自己猜 |
 | `newsletter.archive.list` / `.set_public` | read / write | 已寄出的電子報是否顯示在公開頁 |
 | `newsletter.templates.list` / `.save` | read / write | 範本與可重用區塊 |
 | `newsletter.credits.get` | read | 寄件點數、本月贈送額度與重置時間 |
@@ -59,6 +59,29 @@ description: 透過 HypeLink MCP server 準備與分析品牌的電子報（news
 ## 收件對象（`audience`）
 
 `subscribers` 訂閱者／`members` 會員／`all` 兩者／`extra` 只寄 `extraEmails`／`both` 會員＋`extraEmails`／`segment`（需 `segmentUuid`，CRM 分群）／`funnel`（需 `funnelFilter`）／`multi`（需 `audienceSources`，多來源聯集去重）。
+
+### 多來源（`audience: "multi"`＋`audienceSources`）
+
+來源聯集後去重，最多 20 個：
+
+- `{kind:"subscribers"}`、`{kind:"members"}`
+- `{kind:"segment", segmentUuid?, filter?, label?}`：後台叫「從 CRM 新增」。`segmentUuid` 是已存的 CRM 分群（`crm.segments.list`）；`filter` 是直接帶的 CRM 條件，格式與 `crm.segments.create` 的 `filterJson` 相同；兩者都給＝同時符合。`label` 是顯示在後台的摘要（60 字內），有 `filter` 時請一併帶上
+- `{kind:"funnel", funnelFilter}`、`{kind:"extra", emails[], label?}`
+
+`filter` 可用的欄位比較條件：`{type:"member_field", field, op, value}`
+
+- `field`：`total_spending` 累積消費／`interaction_score` 互動分數／`intent_score` 意向分數／`fan_score` 粉絲指數／`custom:<key>` 品牌自訂欄位（key 用 `crm.fields.list` 查）
+- `op`：`=`、`!=`、`>`、`>=`、`<`、`<=`、`contains`（`contains` 只能用在自訂欄位）
+- 自訂欄位比大小只會比對內容是數字的值；`!=` 會包含沒填這個欄位的客戶；尚未計算粉絲指數的客戶以 0 計
+- 多個條件用 `{op:"and", children:[…]}` 包起來，也可以混用 `{type:"tag", tagKey}` 等既有條件
+
+```json
+{ "kind": "segment",
+  "filter": { "op": "and", "children": [
+    { "type": "member_field", "field": "total_spending", "op": ">=", "value": 3000 },
+    { "type": "member_field", "field": "custom:city", "op": "=", "value": "台北" } ] },
+  "label": "累積消費 ≥ 3000、城市 = 台北" }
+```
 
 改完收件對象用 `newsletter.recipients.estimate` 試算人數，對照 `newsletter.credits.get` 的餘額，再提醒使用者。
 

@@ -2,6 +2,34 @@
 
 每個技能開頭標「版本 YYYY.MM.DD」；版本不同時看這裡，就知道哪些工具改了。
 
+## 2026.12.19（官網導覽列：語言切換樣式、會員頁按鈕）
+
+- `site.update` 的 `theme.menu.actions` 新增 `languageStyle`（`globe` 預設／`globe_code`／`select`／`text`）與 `memberButton`（`false`＝會員不顯示「會員頁」按鈕）。
+- 導覽列未登入的按鈕由「登入」改為「加入會員」：開入會彈窗，可勾「只登入，不加入會員」。
+
+## 2026.12.19（會員等級：三項自動權益停用）
+
+- `crm.tiers.update` 的等級不再接受 `welcomeCouponUuid`、`freeConsultations`、`newsletterSubscribersJoin`（帶了會被參數驗證退回）。升級送優惠券、預約扣免費諮詢、電子報訂閱者自動給等級三個功能已停用；等級權益請寫在 `perks`。
+
+## 2026.12.19（CRM 分群／電子報：欄位比較條件）
+
+- 分群條件新增 `{ type:"member_field", field, op, value }`：`field` 可用 `total_spending`／`interaction_score`／`intent_score`／`fan_score`／`custom:<自訂欄位 key>`，`op` 可用 `=` `!=` `>` `>=` `<` `<=` `contains`。`crm.segments.*` 的 `filterJson` 都能用。
+- 電子報 `audienceSources` 的 `segment` 來源可以直接帶條件：`{ kind:"segment", segmentUuid?, filter?, label? }`。`filter` 與分群的 `filterJson` 同格式；和 `segmentUuid` 一起給＝同時符合。詳見 `hypelink-newsletter-mcp` 的「多來源」。
+- LINE 群發的 `audienceFilter.segment` 同樣吃這個條件格式（`audienceType:"filter"`）；只會發給 Email 對得上、且仍是好友的人。
+
+## 2026.12.18（名單神器：漏斗階段、名單進 CRM、送出後下一步）
+
+- `formSchema.funnelStage`：`awareness`／`consideration`／`decision`，後台健檢與 CRM 標籤依此給建議。
+- `formSchema.crmSync`：一般名單頁設 `true` 才會把填表人寫進 CRM（標籤「名單：頁名」＋「漏斗：…」）；快速問卷維持預設開啟。
+- `submitAction.next`：`{ label, url }`，感謝畫面的下一步按鈕；網址不合規會在存檔時被移除。
+
+## 2026.12.18（名單神器：預覽網址、送出加入電子報）
+
+- `lead_pages.get`／`create`／`update` 回傳 `previewUrl`：免登入預覽目前工作副本（草稿也能開），30 天有效、不計瀏覽、不會真的送出。發布前請給使用者看。
+- `lead_pages.update` 的 `formSchema` 新增 `newsletter`：`{ mode: "off"|"checkbox"|"auto", label? }`，送出時把填表人加入品牌電子報（照雙重確認與歡迎序列）。之前名單頁沒有這個功能，送出不會進電子報。
+- `lead_pages.get` 新增 `newsletterStatus`（`mode`、`subscribedLeads`、`doubleOptIn`、`welcomeEnabled`、`replyToSet`、`warnings`），用來確認設定有沒有生效。
+- `newsletter.settings.get` 新增 `warnings`（例如回覆信箱沒填，讀者回信會收不到）。
+
 ## 2026.12.17（CRM：解除 PDF 使用限制）
 
 - `crm.files.remove_pdf_password` 也能解除「可以開啟、但限制列印／複製／編輯」的 PDF，`pdfPassword` 改為選填。PDF 有數位簽章時簽章會失效，執行前請向使用者確認。
